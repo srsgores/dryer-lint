@@ -207,3 +207,31 @@ test("eslint --fix rewrites a non-canonical tailwind class", async function chec
 
 	assert.equal(linted.output, '<div class="p-4"></div>\n');
 });
+
+/**
+ * Reads the level a rule was set to, from whichever layer named it.
+ * @param {Linter.Config[]} configuration The flat config
+ * @param {string} rule The rule id
+ * @returns {string} The level, or an empty string when the rule is off
+ */
+function ruleLevel(configuration: Linter.Config[], rule: string): string {
+	let level = "";
+
+	for (const layer of configuration) {
+		const value = layer.rules?.[rule];
+
+		if (typeof value === "string") {
+			level = value;
+		}
+	}
+
+	return level;
+}
+
+test("a function under three lines is left alone until the project asks", async function checksFunctionLines(): Promise<void> {
+	const off = await dryerLint({documentation: false});
+	const on = await dryerLint({documentation: false, functionLines: true});
+
+	assert.equal(ruleLevel(off, "dryer/function-lines"), "off");
+	assert.equal(ruleLevel(on, "dryer/function-lines"), "error");
+});

@@ -23,7 +23,8 @@ const TESTS: string[] = ["test/**"];
 
 const configuration = await dryerLint({
 	ignores: ["coverage/**", "test/fixtures/**"],
-	aliases: [...DEFAULT_ALIASES, {prefix: "lib", alias: "#lib"}, {prefix: "eslint", alias: "#eslint"}, {prefix: "stylelint", alias: "#stylelint"}]
+	aliases: [...DEFAULT_ALIASES, {prefix: "lib", alias: "#lib"}, {prefix: "eslint", alias: "#eslint"}, {prefix: "stylelint", alias: "#stylelint"}],
+	functionLines: true
 });
 
 export default [

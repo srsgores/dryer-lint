@@ -21,6 +21,7 @@ import classList from "#eslint/rules/class-list.ts";
 import componentSlot from "#eslint/rules/component-slot.ts";
 import documentedTypes from "#eslint/rules/documented-types.ts";
 import explicitFragment from "#eslint/rules/explicit-fragment.ts";
+import functionLines from "#eslint/rules/function-lines.ts";
 import headingGroup from "#eslint/rules/heading-group.ts";
 import hiddenAttribute from "#eslint/rules/hidden-attribute.ts";
 import imageLayout from "#eslint/rules/image-layout.ts";
@@ -57,6 +58,7 @@ export const plugin = {
 		"component-slot": componentSlot,
 		"documented-types": documentedTypes,
 		"explicit-fragment": explicitFragment,
+		"function-lines": functionLines,
 		"heading-group": headingGroup,
 		"hidden-attribute": hiddenAttribute,
 		"image-layout": imageLayout,
@@ -343,6 +345,7 @@ function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 		"dryer/no-inline-sql": options.sql === true ? "error" : "off",
 		"dryer/no-nullish-union": "error",
 		"dryer/no-optional-chaining": "warn",
+		"dryer/function-lines": options.functionLines === true ? "error" : "off",
 		...MAGIC_NUMBERS,
 		...(options.cssPath === undefined ? {} : {"tailwind-canonical-classes/tailwind-canonical-classes": ["error", {cssPath: options.cssPath}]})
 	};

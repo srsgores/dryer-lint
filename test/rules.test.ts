@@ -5,6 +5,7 @@ import tseslint from "typescript-eslint";
 import aliasedImports from "#eslint/rules/aliased-imports.ts";
 import arrayDestructuring from "#eslint/rules/array-destructuring.ts";
 import documentedTypes from "#eslint/rules/documented-types.ts";
+import functionLines from "#eslint/rules/function-lines.ts";
 import headingGroup from "#eslint/rules/heading-group.ts";
 import hiddenAttribute from "#eslint/rules/hidden-attribute.ts";
 import logicalClasses from "#eslint/rules/logical-classes.ts";
@@ -36,6 +37,22 @@ const script = new RuleTester({languageOptions: {ecmaVersion: 2024, sourceType: 
 /** TypeScript modules, for the rules that only have anything to say about types. */
 const typescript = new RuleTester({
 	languageOptions: {parser: tseslint.parser, ecmaVersion: 2024, sourceType: "module"}
+});
+
+script.run("function-lines", functionLines, {
+	valid: [
+		"function enough(left, right) {\n\tconst total = left + right;\n\tconst doubled = total * 2;\n\treturn doubled;\n}",
+		"function wrapped(text) {\n\treturn text\n\t\t.trim()\n\t\t.toLowerCase();\n}",
+		"records.map(function toName(record) { return record.name; });",
+		"const tools = {run: function runTool() { return true; }};"
+	],
+	invalid: [
+		{code: "function short(left) {\n\treturn left;\n}", errors: [{messageId: "short", data: {name: "short"}}]},
+		{code: "function two(left) {\n\tconst doubled = left;\n\treturn doubled;\n}", errors: [{messageId: "short", data: {name: "two"}}]},
+		{code: "const short = function taken(left) { return left; };", errors: [{messageId: "short", data: {name: "taken"}}]},
+		{code: "const short = (left) => left;", errors: [{messageId: "short", data: {name: "short"}}]},
+		{code: "export default function () { return 1; }", errors: [{messageId: "shortUnnamed"}]}
+	]
 });
 
 script.run("one-return", oneReturn, {

@@ -28,6 +28,8 @@ export interface DryerLintOptions {
 	ignores?: string[];
 	/** Whether to ask for database statements to live in query files, which is off unless asked for. */
 	sql?: boolean;
+	/** Whether a function declared on its own must occupy at least three lines, which is off unless asked for. */
+	functionLines?: boolean;
 	/** Whether to forbid typing anything as null, which is off unless asked for. */
 	noNull?: boolean;
 	/** Whether a cap on the inline axis is left alone, which it is unless asked otherwise. */
