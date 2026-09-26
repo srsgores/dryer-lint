@@ -4,6 +4,7 @@ import {RuleTester} from "eslint";
 import tseslint from "typescript-eslint";
 import aliasedImports from "#eslint/rules/aliased-imports.ts";
 import arrayDestructuring from "#eslint/rules/array-destructuring.ts";
+import documentedTypes from "#eslint/rules/documented-types.ts";
 import headingGroup from "#eslint/rules/heading-group.ts";
 import hiddenAttribute from "#eslint/rules/hidden-attribute.ts";
 import logicalClasses from "#eslint/rules/logical-classes.ts";
@@ -308,6 +309,35 @@ script.run("top-level-functions", topLevelFunctions, {
 		{
 			code: "function outer() { let fn; fn = function fn() {}; }",
 			errors: [{messageId: "nested", data: {name: "fn"}}]
+		}
+	]
+});
+
+script.run("documented-types", documentedTypes, {
+	valid: [
+		"/**\n * Reads one token.\n * @param {string} token The class as it was written\n * @returns {boolean} True when the token is a button class\n */\nfunction isButton(token) { return false; }",
+		"/**\n * @param {Record<string, string>} options The project options\n * @returns {string} The rendered line\n */\nfunction render(options) { return ''; }",
+		"/** A note, with no tags. */\nconst note = 1;"
+	],
+	invalid: [
+		{
+			code: "/**\n * @param token The class as it was written\n * @returns True when the token is a button class\n */\nfunction isButton(token) { return false; }",
+			errors: [{messageId: "missingParam", data: {name: "token"}}, {messageId: "missingReturns"}]
+		},
+		{
+			code: "/**\n * @param {any} token The class\n * @returns {*} True when it matches\n */\nfunction isButton(token) { return false; }",
+			errors: [{messageId: "looseType"}, {messageId: "looseType"}]
+		},
+		{
+			code: "/**\n * @param {string | any} token The class\n */\nfunction isButton(token) { return false; }",
+			errors: [{messageId: "looseType", data: {written: "string | any"}}]
+		},
+		{
+			code: "/**\n * @param {unknown} node The element\n * @returns {unknown[]} The children\n */\nfunction read(node) { return []; }",
+			errors: [
+				{messageId: "looseType", data: {written: "unknown"}},
+				{messageId: "looseType", data: {written: "unknown[]"}}
+			]
 		}
 	]
 });

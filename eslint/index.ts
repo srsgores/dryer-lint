@@ -19,6 +19,7 @@ import aliasedImports from "#eslint/rules/aliased-imports.ts";
 import arrayDestructuring from "#eslint/rules/array-destructuring.ts";
 import classList from "#eslint/rules/class-list.ts";
 import componentSlot from "#eslint/rules/component-slot.ts";
+import documentedTypes from "#eslint/rules/documented-types.ts";
 import explicitFragment from "#eslint/rules/explicit-fragment.ts";
 import headingGroup from "#eslint/rules/heading-group.ts";
 import hiddenAttribute from "#eslint/rules/hidden-attribute.ts";
@@ -52,6 +53,7 @@ export const plugin = {
 		"array-destructuring": arrayDestructuring,
 		"class-list": classList,
 		"component-slot": componentSlot,
+		"documented-types": documentedTypes,
 		"explicit-fragment": explicitFragment,
 		"heading-group": headingGroup,
 		"hidden-attribute": hiddenAttribute,
@@ -217,6 +219,7 @@ const TYPE_SAFETY: Linter.RulesRecord = {
 /** How this house documents itself: JSDoc, annotated, one line a sentence. */
 const DOCUMENTATION: Linter.RulesRecord = {
 	"dryer/no-prose-line-comments": "error",
+	"dryer/documented-types": "error",
 	"dryer/verb-first-descriptions": "error",
 	"dryer/notes-are-asides": "error",
 	"jsdoc/require-jsdoc": [
@@ -247,12 +250,6 @@ const DOCUMENTATION: Linter.RulesRecord = {
 	"jsdoc/require-hyphen-before-param-description": ["error", "never"],
 	"jsdoc/tag-lines": ["error", "never", {startLines: 0}],
 	"jsdoc/sort-tags": "error"
-};
-
-/** A type written in a comment is a type nothing checks, so only JavaScript is asked for one. */
-const UNTYPED_DOCUMENTATION: Linter.RulesRecord = {
-	"jsdoc/require-param-type": "error",
-	"jsdoc/require-returns-type": "error"
 };
 
 /** The magic numbers this house allows, which are the ones that mean first, none, one and a pair. */
@@ -450,7 +447,6 @@ export async function dryerLint(options: DryerLintOptions = {}): Promise<Linter.
 			? []
 			: [
 					{files, rules: DOCUMENTATION},
-					{files: ["**/*.{js,mjs,cjs}"], rules: UNTYPED_DOCUMENTATION},
 					{
 						files: ["**/*.{ts,mts}"],
 						rules: {
