@@ -11,18 +11,18 @@ const FUNCTION_NODES: Set<string> = new Set(["FunctionDeclaration", "FunctionExp
 
 /**
  * Answers whether a node sits inside an enclosing function.
- * @param node The AST node to check
- * @returns True when an ancestor is a function
+ * @param {Rule.Node} node The AST node to check
+ * @returns {boolean} True when an ancestor is a function
  */
 function isInsideFunction(node: Rule.Node): boolean {
-	let ancestor = node.parent as Rule.Node | null;
+	let ancestor = node.parent as Rule.Node;
 	let inside = false;
 
 	while (ancestor && !inside) {
 		if (FUNCTION_NODES.has(ancestor.type)) {
 			inside = true;
 		} else {
-			ancestor = ancestor.parent as Rule.Node | null;
+			ancestor = ancestor.parent as Rule.Node;
 		}
 	}
 
@@ -31,9 +31,9 @@ function isInsideFunction(node: Rule.Node): boolean {
 
 /**
  * Reports a function that was declared inside another function rather than at the top of the file.
- * @param context The rule context
- * @param node The function or declarator node to report
- * @param name The name of the function, when it has one
+ * @param {Rule.RuleContext} context The rule context
+ * @param {Rule.Node} node The function or declarator node to report
+ * @param {string} name The name of the function, when it has one
  */
 function reportNested(context: Rule.RuleContext, node: Rule.Node, name?: string): void {
 	if (name) {
@@ -58,14 +58,14 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every function and declarator for one declared inside another function.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkTopLevelFunctions(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Inspects a function declaration for one nested inside another function.
-			 * @param node The function declaration
+			 * @param {FunctionDeclaration & Rule.NodeParentExtension} node The function declaration
 			 */
 			FunctionDeclaration: function inspectFunctionDeclaration(node): void {
 				const declaration = node as Rule.Node & {id?: {name?: string}};
@@ -76,10 +76,10 @@ const rule: Rule.RuleModule = {
 			},
 			/**
 			 * Inspects a variable declarator for a function assigned inside another function.
-			 * @param node The variable declarator
+			 * @param {VariableDeclarator & Rule.NodeParentExtension} node The variable declarator
 			 */
 			VariableDeclarator: function inspectVariableDeclarator(node): void {
-				const declarator = node as Rule.Node & {id?: {name?: string}; init?: Rule.Node | null};
+				const declarator = node as Rule.Node & {id?: {name?: string}; init?: Rule.Node};
 
 				if (declarator.init && FUNCTION_NODES.has(declarator.init.type) && isInsideFunction(declarator)) {
 					reportNested(context, declarator, declarator.id?.name);
@@ -87,7 +87,7 @@ const rule: Rule.RuleModule = {
 			},
 			/**
 			 * Inspects an assignment expression for a function assigned inside another function.
-			 * @param node The assignment expression
+			 * @param {AssignmentExpression & Rule.NodeParentExtension} node The assignment expression
 			 */
 			AssignmentExpression: function inspectAssignmentExpression(node): void {
 				const assignment = node as Rule.Node & {left?: {name?: string}; right?: Rule.Node};

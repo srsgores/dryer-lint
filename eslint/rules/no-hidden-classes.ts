@@ -5,14 +5,13 @@
  */
 import type {Rule} from "eslint";
 import {splitClassNames, utilityOf} from "#lib/classes.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {HtmlAttributeNode, JsxAttributeNode, SvelteAttributeNode, SvelteDirectiveNode} from "#lib/types/markup.ts";
 
 /**
  * Checks a class string for the `hidden` utility and reports any occurrences.
- * @param context The rule context eslint hands the rule
- * @param text The string containing class names
- * @param node The AST node to report against
+ * @param {Rule.RuleContext} context The rule context eslint hands the rule
+ * @param {string} text The string containing class names
+ * @param {Rule.Node} node The AST node to report against
  */
 function checkClassString(context: Rule.RuleContext, text: unknown, node: Rule.Node): void {
 	if (typeof text === "string") {
@@ -26,13 +25,13 @@ function checkClassString(context: Rule.RuleContext, text: unknown, node: Rule.N
 
 /**
  * Checks a JSX class attribute for the `hidden` utility.
- * @param context The rule context
- * @param node The JSX attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {JsxAttributeNode} node The JSX attribute node
  */
 function inspectJsxAttribute(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<JsxAttributeNode>(node);
+	const attribute = node as JsxAttributeNode;
 	const value = attribute.value;
-	const target = readNode<Rule.Node>(node);
+	const target = node as Rule.Node;
 
 	if (value?.type === "Literal") {
 		checkClassString(context, value.value, target);
@@ -51,14 +50,14 @@ function inspectJsxAttribute(context: Rule.RuleContext, node: unknown): void {
 
 /**
  * Checks a Svelte class attribute for the `hidden` utility.
- * @param context The rule context
- * @param node The Svelte attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {SvelteAttributeNode} node The Svelte attribute node
  */
 function inspectSvelteAttribute(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<SvelteAttributeNode>(node);
+	const attribute = node as SvelteAttributeNode;
 
 	if (Array.isArray(attribute.value)) {
-		const target = readNode<Rule.Node>(node);
+		const target = node as Rule.Node;
 
 		for (const part of attribute.value) {
 			if (part.type === "SvelteLiteral") {
@@ -72,27 +71,17 @@ function inspectSvelteAttribute(context: Rule.RuleContext, node: unknown): void 
 
 /**
  * Checks a Svelte class directive for the `hidden` utility.
- * @param context The rule context
- * @param node The Svelte directive node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {SvelteDirectiveNode} node The Svelte directive node
  */
 function inspectSvelteDirective(context: Rule.RuleContext, node: unknown): void {
-	const directive = readNode<SvelteDirectiveNode>(node);
+	const directive = node as SvelteDirectiveNode;
 	const written = directive.key?.name;
 	const name = typeof written === "object" ? written?.name : written;
 
 	if (typeof name === "string" && utilityOf(name) === "hidden") {
-		context.report({node: readNode<Rule.Node>(node), messageId: "noHiddenClass", data: {token: name}});
+		context.report({node: node as Rule.Node, messageId: "noHiddenClass", data: {token: name}});
 	}
-}
-
-/**
- * Checks an HTML class attribute for the `hidden` utility.
- * @param context The rule context
- * @param node The HTML attribute node
- */
-function inspectHtmlAttribute(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<HtmlAttributeNode>(node);
-	checkClassString(context, attribute.value?.value, readNode<Rule.Node>(node));
 }
 
 /** Disallows using the Tailwind `hidden` utility class. */
@@ -111,8 +100,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads class attributes in markup and reports uses of the `hidden` utility.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkHiddenClasses(context: Rule.RuleContext): Rule.RuleListener {
 		return {
@@ -125,8 +114,15 @@ const rule: Rule.RuleModule = {
 			"SvelteDirective[kind='Class']": function checkSvelteDirective(node: unknown): void {
 				inspectSvelteDirective(context, node);
 			},
+			/**
+			 * Checks an HTML class attribute for the `hidden` utility.
+			 * @param {HtmlAttributeNode} node The HTML attribute node
+			 */
 			"Attribute[key.value='class']": function checkHtml(node: unknown): void {
-				inspectHtmlAttribute(context, node);
+				const attribute = node as HtmlAttributeNode;
+				const target = node as Rule.Node;
+
+				checkClassString(context, attribute.value?.value, target);
 			}
 		};
 	}

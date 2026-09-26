@@ -4,14 +4,13 @@
  */
 import type {Rule} from "eslint";
 import {cssPropertyOf, declarationsOf} from "#lib/classes.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {StyleObject, StyleProperty, StyleReporter, StyleStringNode} from "#lib/types/style-visitor.ts";
 import type {WrittenName} from "#lib/types/class-visitor.ts";
 
 /**
  * Names the attribute a string was written into.
- * @param node The string node
- * @returns The attribute's name, or an empty string when the string is not an attribute value
+ * @param {StyleStringNode} node The string node
+ * @returns {string} The attribute's name, or an empty string when the string is not an attribute value
  */
 function attributeNameOf(node: StyleStringNode): string {
 	const parent = node.parent;
@@ -30,10 +29,10 @@ function attributeNameOf(node: StyleStringNode): string {
 
 /**
  * Reads the name a directive or key gives itself, which one parser writes flat and another nests.
- * @param written The key name, flat or nested
- * @returns The name, or an empty string when there is none
+ * @param {WrittenName} written The key name, flat or nested
+ * @returns {string} The name, or an empty string when there is none
  */
-function writtenNameOf(written: WrittenName): string {
+function writtenNameOf(written?: WrittenName): string {
 	let name = "";
 
 	if (typeof written === "string") {
@@ -47,26 +46,26 @@ function writtenNameOf(written: WrittenName): string {
 
 /**
  * Hands every declaration in one style string to the reporter.
- * @param report The reporter
- * @param text The style string as it was written
- * @param node The node the string belongs to
+ * @param {StyleReporter} report The reporter
+ * @param {string} text The style string as it was written
+ * @param {StyleStringNode} node The node the string belongs to
  */
 function inspectStyleString(report: StyleReporter, text: unknown, node: StyleStringNode): void {
 	if (typeof text === "string" && attributeNameOf(node) === "style") {
 		for (const {property, value} of declarationsOf(text)) {
-			report(property, value, readNode<Rule.Node>(node));
+			report(property, value, node as Rule.Node);
 		}
 	}
 }
 
 /**
  * Hands every fixed-looking property on a JSX style object to the reporter.
- * @param report The reporter
- * @param object The object expression
- * @param node The attribute the object was written on
+ * @param {StyleReporter} report The reporter
+ * @param {StyleObject} object The object expression
+ * @param {Rule.Node} node The attribute the object was written on
  */
-function inspectStyleObject(report: StyleReporter, object: StyleObject | undefined, node: Rule.Node): void {
-	for (const property of object?.properties ?? []) {
+function inspectStyleObject(report: StyleReporter, object: StyleObject, node: Rule.Node): void {
+	for (const property of object.properties ?? []) {
 		const prop = property as StyleProperty;
 		const key = prop.key;
 		let name = "";
@@ -85,20 +84,20 @@ function inspectStyleObject(report: StyleReporter, object: StyleObject | undefin
 
 /**
  * Builds the visitor that hands every style declaration in a file to one reporter.
- * @param report The reporter, called with each property, value and the node it was written on
- * @returns The visitor eslint runs over the program
+ * @param {StyleReporter} report The reporter, called with each property, value and the node it was written on
+ * @returns {Rule.RuleListener} The visitor eslint runs over the program
  */
 export function createStyleVisitor(report: StyleReporter): Rule.RuleListener {
 	return {
 		Literal: function readLiteral(node): void {
-			inspectStyleString(report, node.value, readNode<StyleStringNode>(node));
+			inspectStyleString(report, node.value, node as StyleStringNode);
 		},
 		TemplateElement: function readTemplatePart(node): void {
-			inspectStyleString(report, node.value.cooked ?? node.value.raw, readNode<StyleStringNode>(node));
+			inspectStyleString(report, node.value.cooked ?? node.value.raw, node as StyleStringNode);
 		},
 		/**
 		 * Reads a svelte attribute's text, which the parser keeps in a node of its own.
-		 * @param node The svelte literal
+		 * @param {StyleStringNode} node The svelte literal
 		 */
 		SvelteLiteral: function readSvelteLiteral(node: unknown): void {
 			const literal = node as StyleStringNode;
@@ -107,31 +106,31 @@ export function createStyleVisitor(report: StyleReporter): Rule.RuleListener {
 		},
 		/**
 		 * Reads a `style:property` directive, whose name is the declaration it applies.
-		 * @param node The svelte style directive
+		 * @param {StyleStringNode} node The svelte style directive
 		 */
 		SvelteStyleDirective: function readSvelteStyleDirective(node: unknown): void {
 			const directive = node as StyleStringNode;
 			const property = writtenNameOf(directive.key?.name);
-			const [first] = (directive.value as StyleStringNode[] | undefined) ?? [];
+			const [first] = (directive.value as StyleStringNode[]) ?? [];
 			const value = typeof first?.value === "string" ? first.value : "";
 
 			if (property !== "" && value !== "") {
-				report(property, value, readNode<Rule.Node>(directive));
+				report(property, value, directive as Rule.Node);
 			}
 		},
 		/**
 		 * Reads a JSX `style={{...}}` object, which writes the same declarations in camelCase.
-		 * @param node The JSX attribute
+		 * @param {StyleStringNode} node The JSX attribute
 		 */
 		JSXAttribute: function readJsxStyle(node: unknown): void {
-			const attribute = readNode<StyleStringNode>(node);
-			const value = attribute.value as StyleStringNode | undefined;
+			const attribute = node as StyleStringNode;
+			const value = attribute.value as StyleStringNode;
 
 			if (attribute.name?.name === "style" && value?.type === "JSXExpressionContainer") {
 				const expression = value.expression;
 
 				if (expression?.type === "ObjectExpression") {
-					inspectStyleObject(report, expression, readNode<Rule.Node>(node));
+					inspectStyleObject(report, expression, node as Rule.Node);
 				}
 			}
 		}

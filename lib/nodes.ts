@@ -3,9 +3,12 @@
 /**
  * Reads a node as the shape the parser that produced it actually has.
  * A svelte or astro node is not in eslint's AST, so the types have to be taken on trust at exactly one point.
- * @param node The node as eslint handed it over
- * @returns The same node, read as the shape asked for
+ * @param {Shape} node The node as eslint handed it over
+ * @returns {Shape} The same node, read as the shape asked for
  */
 export function readNode<Shape>(node: unknown): Shape {
-	return node as Shape;
+	const handed: unknown = node;
+	const read = handed as Shape;
+
+	return read;
 }

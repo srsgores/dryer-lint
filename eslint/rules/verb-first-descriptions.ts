@@ -29,24 +29,15 @@ const NOT_A_VERB: Set<string> = new Set(["Its", "This", "Always", "Perhaps", "Un
 const SAYS_THE_RETURN: Set<string> = new Set(["Returns", "Gives", "Provides", "Yields"]);
 
 /**
- * Reads one line of a block comment as what it says, without the drawing around it.
- * @param line The line as it stands in the file
- * @returns What the line says
- */
-function documentedLine(line: string): string {
-	return line.replace(DRAWN_MARGIN, "").trim();
-}
-
-/**
  * Names the first word of a comment's description, which is what the reader meets first.
- * @param comment The block comment
- * @returns The opening word, or an empty string when the comment says nothing
+ * @param {Comment} comment The block comment
+ * @returns {string} The opening word, or an empty string when the comment says nothing
  */
 function openingWord(comment: Comment): string {
 	const spoken: string[] = [];
 
 	for (const line of comment.value.split("\n")) {
-		const said = documentedLine(line);
+		const said = line.replace(DRAWN_MARGIN, "").trim();
 
 		if (said !== "" && !said.startsWith("@")) {
 			spoken.push(said);
@@ -60,24 +51,15 @@ function openingWord(comment: Comment): string {
 }
 
 /**
- * Answers whether a line is blank or a tool directive between a comment and a function.
- * @param line The line of code
- * @returns True when the line can be skipped
- */
-function isSkippableLine(line: string): boolean {
-	return line.trim() === "" || BETWEEN.test(line);
-}
-
-/**
  * Answers whether a comment sits above a function rather than above anything else.
- * @param lines The lines of the file
- * @param comment The block comment
- * @returns True when a function declaration follows it
+ * @param {string[]} lines The lines of the file
+ * @param {Comment} comment The block comment
+ * @returns {boolean} True when a function declaration follows it
  */
 function documentsAFunction(lines: string[], comment: Comment): boolean {
 	let after = comment.loc?.end.line ?? 0;
 
-	while (after < lines.length && isSkippableLine(lines.at(after) ?? "")) {
+	while (after < lines.length && ((lines.at(after) ?? "").trim() === "" || BETWEEN.test(lines.at(after) ?? ""))) {
 		after += 1;
 	}
 
@@ -98,8 +80,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every block comment in a file and asks about the ones that document a function.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkDescriptions(context: Rule.RuleContext): Rule.RuleListener {
 		const source = context.sourceCode;

@@ -9,8 +9,8 @@ const INTEGER_INDEX_PATTERN: RegExp = /^\d+$/;
 
 /**
  * Answers whether a property literal is a numeric array index.
- * @param property The literal value to weigh
- * @returns True when the value is a non-negative integer index
+ * @param {number | string} property The literal value to weigh
+ * @returns {boolean} True when the value is a non-negative integer index
  */
 function isNumericIndex(property: unknown): boolean {
 	let matches = false;
@@ -37,14 +37,14 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every member access for an element picked out by its position.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkArrayAccess(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one member access and asks about an element picked out by its position.
-			 * @param node The member expression
+			 * @param {MemberExpression & Rule.NodeParentExtension} node The member expression
 			 */
 			MemberExpression: function checkMember(node): void {
 				if (node.computed && node.property.type === "Literal" && isNumericIndex(node.property.value)) {

@@ -12,9 +12,9 @@ const plugins: Config = {plugins: [naturalSize, noPixelClasses]};
 
 /**
  * Lints one stylesheet and hands back what stylelint said about it.
- * @param code The stylesheet
- * @param config The config to lint it with
- * @returns Every warning, in the order stylelint found them
+ * @param {string} code The stylesheet
+ * @param {Config} config The config to lint it with
+ * @returns {Promise<{rule: string; text: string}[]>} Every warning, in the order stylelint found them
  */
 async function warningsFor(code: string, config: Config): Promise<{rule: string; text: string}[]> {
 	const linted = await stylelint.lint({code, config, codeFilename: "test.css"});

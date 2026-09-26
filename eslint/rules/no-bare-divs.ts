@@ -4,16 +4,15 @@
  * Everywhere else, a wrapper should either describe itself with attributes, be replaced by a semantic element, or be removed.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 import type {TaggedNode} from "#lib/types/markup.ts";
 
 /**
  * Reads the tag name of an element across HTML, Astro, Svelte, JSX and Vue parsers.
- * @param node The AST node to inspect
- * @returns The lowercase tag name, or an empty string when the node is not an element
+ * @param {TaggedNode} node The AST node to inspect
+ * @returns {string} The lowercase tag name, or an empty string when the node is not an element
  */
 function tagNameOf(node: unknown): string {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	let name = "";
 
 	if (tagged.type === "JSXElement") {
@@ -22,7 +21,7 @@ function tagNameOf(node: unknown): string {
 			name = identifier.name;
 		}
 	} else if (tagged.type === "SvelteElement") {
-		const svelteName = tagged.name as {type?: string; name?: string} | undefined;
+		const svelteName = tagged.name as {type?: string; name?: string};
 		if (typeof svelteName?.name === "string") {
 			name = svelteName.name;
 		}
@@ -42,11 +41,11 @@ function tagNameOf(node: unknown): string {
 
 /**
  * Counts the attributes written on an element, including directives and spread bindings.
- * @param node The AST node to inspect
- * @returns How many attributes the opening tag carries
+ * @param {TaggedNode} node The AST node to inspect
+ * @returns {number} How many attributes the opening tag carries
  */
 function countAttributes(node: unknown): number {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	let count = 0;
 
 	if (tagged.type === "JSXElement") {
@@ -64,11 +63,11 @@ function countAttributes(node: unknown): number {
 
 /**
  * Answers whether a node lives directly inside a description list, stepping past control flow and fragments.
- * @param node The AST node to inspect
- * @returns True when the closest enclosing element is a `<dl>`
+ * @param {TaggedNode} node The AST node to inspect
+ * @returns {boolean} True when the closest enclosing element is a `<dl>`
  */
 function isDirectlyInsideDl(node: unknown): boolean {
-	let current = readNode<TaggedNode>(node).parent;
+	let current = (node as TaggedNode).parent;
 	let found = false;
 	let finished = false;
 
@@ -79,7 +78,7 @@ function isDirectlyInsideDl(node: unknown): boolean {
 			found = name === "dl";
 			finished = true;
 		} else {
-			current = readNode<TaggedNode>(current).parent;
+			current = (current as TaggedNode).parent;
 		}
 	}
 
@@ -88,20 +87,20 @@ function isDirectlyInsideDl(node: unknown): boolean {
 
 /**
  * Finds the opening tag or best node to report on, so the squiggly line stays on the tag itself.
- * @param node The element node
- * @returns The opening tag when available, or the node itself
+ * @param {TaggedNode} node The element node
+ * @returns {Rule.Node} The opening tag when available, or the node itself
  */
 function targetOf(node: unknown): Rule.Node {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	const target = tagged.openingElement ?? tagged.startTag ?? tagged;
 
-	return readNode<Rule.Node>(target);
+	return target as Rule.Node;
 }
 
 /**
  * Inspects one element and reports bare divs outside `<dl>`.
- * @param context The rule context
- * @param node The element node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {TaggedNode} node The element node
  */
 function inspectElement(context: Rule.RuleContext, node: unknown): void {
 	if (tagNameOf(node) === "div" && countAttributes(node) === 0 && !isDirectlyInsideDl(node)) {
@@ -123,8 +122,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every element in markup and asks about bare divs that sit outside a description list.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkBareDivs(context: Rule.RuleContext): Rule.RuleListener {
 		return {

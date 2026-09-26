@@ -5,32 +5,22 @@
  */
 import type {Rule} from "eslint";
 import {attributeNameOf, isAstroContext} from "#lib/astro.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {AstroAttribute, AstroDeclarator, AstroExpression} from "#lib/types/astro.ts";
 
 /**
- * Answers whether an initializer is a plain string written in the frontmatter.
- * @param init The initializer
- * @returns True when it is a string literal or a static template
- */
-function isHardCodedClassString(init: AstroExpression | undefined): boolean {
-	return (init?.type === "Literal" && typeof init.value === "string") || (init?.type === "TemplateLiteral" && (init.expressions?.length ?? 0) === 0);
-}
-
-/**
  * Answers whether an expression mentions one of the hard-coded class bindings.
- * @param expression The expression to walk
- * @param names The frontmatter bindings that hold class strings
- * @returns True when a named binding is used
+ * @param {Set<string>} names The frontmatter bindings that hold class strings
+ * @param {AstroExpression} expression The expression to walk
+ * @returns {boolean} True when a named binding is used
  */
-function mentionsClassBinding(expression: AstroExpression | null | undefined, names: Set<string>): boolean {
+function mentionsClassBinding(names: Set<string>, expression?: AstroExpression): boolean {
 	let found = false;
 
 	if (expression && typeof expression === "object") {
 		if (expression.type === "Identifier" && typeof expression.name === "string" && names.has(expression.name)) {
 			found = true;
 		} else {
-			const children: (AstroExpression | null | undefined)[] = [
+			const children: unknown[] = [
 				expression.object,
 				expression.property,
 				expression.left,
@@ -44,13 +34,13 @@ function mentionsClassBinding(expression: AstroExpression | null | undefined, na
 				...(expression.elements ?? []),
 				...(expression.arguments ?? []),
 				...(expression.expressions ?? []),
-				...(expression.properties?.map(function valueOf(property): AstroExpression | undefined {
+				...(expression.properties?.map(function valueOf(property): unknown {
 					return property.value;
 				}) ?? [])
 			];
 
 			found = children.some(function childMentions(child): boolean {
-				return mentionsClassBinding(child, names);
+				return child !== null && typeof child === "object" && mentionsClassBinding(names, child as AstroExpression);
 			});
 		}
 	}
@@ -72,8 +62,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Collects frontmatter class strings and reports when the markup uses them in class attributes.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkFrontmatterClasses(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
@@ -84,28 +74,33 @@ const rule: Rule.RuleModule = {
 			visitors = {
 				/**
 				 * Notes a frontmatter binding whose value is a hard-coded class string.
-				 * @param node The variable declarator
+				 * @param {AstroDeclarator} node The variable declarator
 				 */
 				VariableDeclarator: function noteBinding(node: unknown): void {
-					const declarator = readNode<AstroDeclarator>(node);
+					const declarator = node as AstroDeclarator;
 					const id = declarator.id;
 					const isLocal = declarator.parent?.kind === "const" || declarator.parent?.kind === "let";
 
-					if (isLocal && id?.type === "Identifier" && typeof id.name === "string" && isHardCodedClassString(declarator.init)) {
+					const init = declarator.init;
+					const hardCoded =
+						(init?.type === "Literal" && typeof init.value === "string") ||
+						(init?.type === "TemplateLiteral" && (init.expressions?.length ?? 0) === 0);
+
+					if (isLocal && id?.type === "Identifier" && typeof id.name === "string" && hardCoded) {
 						classBindings.add(id.name);
 					}
 				},
 				/**
 				 * Reports when a class attribute uses a frontmatter class string.
-				 * @param node The attribute
+				 * @param {AstroAttribute} node The attribute
 				 */
 				JSXAttribute: function inspectAttribute(node: unknown): void {
-					const attribute = readNode<AstroAttribute>(node);
+					const attribute = node as AstroAttribute;
 					const name = attributeNameOf(attribute);
 					const expression = attribute.value?.type === "JSXExpressionContainer" ? attribute.value.expression : undefined;
 
-					if ((name === "class" || name === "class:list") && mentionsClassBinding(expression, classBindings)) {
-						context.report({node: readNode<Rule.Node>(node), messageId: "frontmatterClass"});
+					if ((name === "class" || name === "class:list") && mentionsClassBinding(classBindings, expression)) {
+						context.report({node: node as Rule.Node, messageId: "frontmatterClass"});
 					}
 				}
 			};

@@ -13,9 +13,9 @@ import type {NaturalSizeOptions} from "#lib/types/natural-size.ts";
 
 /**
  * Runs two visitors that share selector names by calling both handlers.
- * @param left The first visitor
- * @param right The second visitor
- * @returns One visitor that does both jobs
+ * @param {Rule.RuleListener} left The first visitor
+ * @param {Rule.RuleListener} right The second visitor
+ * @returns {Rule.RuleListener} One visitor that does both jobs
  */
 function mergeVisitors(left: Rule.RuleListener, right: Rule.RuleListener): Rule.RuleListener {
 	const names = new Set([...Object.keys(left), ...Object.keys(right)]);
@@ -58,11 +58,11 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every class and every style declaration in a file and asks about the ones that pin a box to a length.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkSizes(context: Rule.RuleContext): Rule.RuleListener {
-		const [configured] = context.options as [NaturalSizeOptions | undefined];
+		const [configured] = context.options as [NaturalSizeOptions?];
 		const allowMaxInline = configured?.allowMaxInline ?? true;
 
 		const classes = createClassVisitor(function reportPinnedClass(token: string, node: Rule.Node): void {

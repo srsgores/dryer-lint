@@ -4,7 +4,6 @@
  */
 import type {Rule} from "eslint";
 import {splitClassNames} from "#lib/classes.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {ClassReporter, ClassStringNode, WrittenName} from "#lib/types/class-visitor.ts";
 
 /** A prop that names a corner of the screen rather than a class, and reads like one. */
@@ -12,8 +11,8 @@ const NOT_CLASSES: Set<string> = new Set(["position", "side", "align", "placemen
 
 /**
  * Names the attribute a string was written into, so a prop that only looks like a class list is left alone.
- * @param node The string node
- * @returns The attribute's name, or an empty string when the string is not an attribute value
+ * @param {ClassStringNode} node The string node
+ * @returns {string} The attribute's name, or an empty string when the string is not an attribute value
  */
 function attributeNameOf(node: ClassStringNode): string {
 	const parent = node.parent;
@@ -32,10 +31,10 @@ function attributeNameOf(node: ClassStringNode): string {
 
 /**
  * Reads the name a directive gives itself, which the parser nests one level deeper than an attribute does.
- * @param written The directive's key name, flat or nested
- * @returns The name, or an empty string when the directive has none
+ * @param {WrittenName} written The directive's key name, flat or nested
+ * @returns {string} The name, or an empty string when the directive has none
  */
-function directiveNameOf(written: WrittenName): string {
+function directiveNameOf(written?: WrittenName): string {
 	let name = "";
 
 	if (typeof written === "string") {
@@ -49,36 +48,36 @@ function directiveNameOf(written: WrittenName): string {
 
 /**
  * Hands every class in one string to the reporter.
- * @param report The reporter, called with each class and the node it was written on
- * @param text The string as it was written
- * @param node The node the string belongs to
+ * @param {ClassReporter} report The reporter, called with each class and the node it was written on
+ * @param {string} text The string as it was written
+ * @param {ClassStringNode} node The node the string belongs to
  */
 function inspect(report: ClassReporter, text: unknown, node: ClassStringNode): void {
 	const isClassList = typeof text === "string" && !NOT_CLASSES.has(attributeNameOf(node));
 
 	if (isClassList) {
 		for (const token of splitClassNames(text as string)) {
-			report(token, readNode<Rule.Node>(node));
+			report(token, node as Rule.Node);
 		}
 	}
 }
 
 /**
  * Builds the visitor both class rules run, which hands every class in a file to one reporter.
- * @param report The reporter, called with each class and the node it was written on
- * @returns The visitor eslint runs over the program
+ * @param {ClassReporter} report The reporter, called with each class and the node it was written on
+ * @returns {Rule.RuleListener} The visitor eslint runs over the program
  */
 export function createClassVisitor(report: ClassReporter): Rule.RuleListener {
 	return {
 		Literal: function readLiteral(node): void {
-			inspect(report, node.value, readNode<ClassStringNode>(node));
+			inspect(report, node.value, node as ClassStringNode);
 		},
 		TemplateElement: function readTemplatePart(node): void {
-			inspect(report, node.value.cooked ?? node.value.raw, readNode<ClassStringNode>(node));
+			inspect(report, node.value.cooked ?? node.value.raw, node as ClassStringNode);
 		},
 		/**
 		 * Reads a svelte attribute's text, which the parser keeps in a node of its own.
-		 * @param node The svelte literal
+		 * @param {ClassStringNode} node The svelte literal
 		 */
 		SvelteLiteral: function readSvelteLiteral(node: unknown): void {
 			const literal = node as ClassStringNode;
@@ -87,14 +86,14 @@ export function createClassVisitor(report: ClassReporter): Rule.RuleListener {
 		},
 		/**
 		 * Reads a `class:` directive, whose name is the class it applies.
-		 * @param node The svelte directive
+		 * @param {ClassStringNode} node The svelte directive
 		 */
 		SvelteDirective: function readSvelteDirective(node: unknown): void {
 			const directive = node as ClassStringNode;
 			const written = directiveNameOf(directive.key?.name);
 
 			if (directive.kind === "Class" && written !== "") {
-				report(written, readNode<Rule.Node>(directive));
+				report(written, directive as Rule.Node);
 			}
 		}
 	};

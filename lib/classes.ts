@@ -161,8 +161,8 @@ export const CAPPED_INLINE_PROPERTIES: Set<string> = new Set(["max-width", "max-
 
 /**
  * Splits a string that may hold class names into the classes it holds.
- * @param text The string as it was written
- * @returns Every class in it, in the order they were written
+ * @param {string} text The string as it was written
+ * @returns {string[]} Every class in it, in the order they were written
  */
 export function splitClassNames(text: string): string[] {
 	return text.split(BETWEEN_CLASSES).filter(function isWritten(token: string): boolean {
@@ -173,8 +173,8 @@ export function splitClassNames(text: string): string[] {
 /**
  * Reads a class as the utility it applies, with its variants and its important marker taken off.
  * A variant carries brackets of its own, as `[&:hover]:mbs-4` does, so only a colon outside brackets separates one.
- * @param token The class as it was written
- * @returns The utility alone
+ * @param {string} token The class as it was written
+ * @returns {string} The utility alone
  */
 export function utilityOf(token: string): string {
 	let depth = 0;
@@ -196,18 +196,9 @@ export function utilityOf(token: string): string {
 }
 
 /**
- * Answers whether the text after a prefix is a value Tailwind would recognise.
- * @param written The text following the prefix
- * @returns True when it is a value rather than the rest of an English word
- */
-function isTailwindValue(written: string): boolean {
-	return TAILWIND_SCALE.test(written) || TAILWIND_PALETTE.test(written);
-}
-
-/**
  * Finds the longest physical prefix a utility is written with, so `min-w` is never read as `w`.
- * @param name The utility, without any negation
- * @returns The prefix, or an empty string when none of them fits
+ * @param {string} name The utility, without any negation
+ * @returns {string} The prefix, or an empty string when none of them fits
  */
 function findPhysicalPrefix(name: string): string {
 	let found = "";
@@ -215,7 +206,11 @@ function findPhysicalPrefix(name: string): string {
 	for (const [physical] of LOGICAL_REPLACEMENTS) {
 		const isLonger = physical.length > found.length;
 
-		if (isLonger && name.startsWith(`${physical}-`) && isTailwindValue(name.slice(physical.length + 1))) {
+		if (
+			isLonger &&
+			name.startsWith(`${physical}-`) &&
+			(TAILWIND_SCALE.test(name.slice(physical.length + 1)) || TAILWIND_PALETTE.test(name.slice(physical.length + 1)))
+		) {
 			found = physical;
 		}
 	}
@@ -225,8 +220,8 @@ function findPhysicalPrefix(name: string): string {
 
 /**
  * Names the logical class a physical one should have been written as.
- * @param token The class as it was written
- * @returns What is wrong with it and what to write instead, or an empty string when nothing is
+ * @param {string} token The class as it was written
+ * @returns {string} What is wrong with it and what to write instead, or an empty string when nothing is
  */
 export function describePhysicalClass(token: string): string {
 	const utility = utilityOf(token);
@@ -252,8 +247,8 @@ export function describePhysicalClass(token: string): string {
 
 /**
  * Answers whether a utility's value pins a box to a length nothing else can talk it out of.
- * @param written The value the utility was given
- * @returns True when the value is a fixed length
+ * @param {string} written The value the utility was given
+ * @returns {boolean} True when the value is a fixed length
  */
 export function isFixedLength(written: string): boolean {
 	const isMeasured = MEASURED_PROPERTY.test(written) || FRACTION.test(written) || NATURAL_VALUES.has(written) || VIEWPORT_VALUES.has(written);
@@ -270,9 +265,9 @@ export function isFixedLength(written: string): boolean {
 
 /**
  * Finds the axis a sizing utility works on, so the report says which way the box was pinned.
- * @param name The utility, without any negation
- * @param allowMaxInline Whether a reading cap on the inline axis is left alone
- * @returns The axis and the prefix, with an empty prefix when the utility sizes nothing
+ * @param {string} name The utility, without any negation
+ * @param {boolean} allowMaxInline Whether a reading cap on the inline axis is left alone
+ * @returns {SizePrefix} The axis and the prefix, with an empty prefix when the utility sizes nothing
  */
 function findSizePrefix(name: string, allowMaxInline: boolean): SizePrefix {
 	const capped: string[] = allowMaxInline ? [] : CAPPED_INLINE_PREFIXES;
@@ -296,9 +291,9 @@ function findSizePrefix(name: string, allowMaxInline: boolean): SizePrefix {
 
 /**
  * Names what a class does to a box that the box should have decided for itself.
- * @param token The class as it was written
- * @param allowMaxInline Whether a reading cap on the inline axis is left alone
- * @returns What is wrong with it, or an empty string when nothing is
+ * @param {string} token The class as it was written
+ * @param {boolean} allowMaxInline Whether a reading cap on the inline axis is left alone
+ * @returns {string} What is wrong with it, or an empty string when nothing is
  */
 export function describeNaturalSize(token: string, allowMaxInline: boolean): string {
 	const utility = utilityOf(token);
@@ -320,31 +315,22 @@ export function describeNaturalSize(token: string, allowMaxInline: boolean): str
 
 /**
  * Answers whether a class asks for a length in pixels, whichever way it spells one.
- * @param token The class as it was written
- * @returns True when a pixel length is written into it
+ * @param {string} token The class as it was written
+ * @returns {boolean} True when a pixel length is written into it
  */
 export function hasPixelLength(token: string): boolean {
 	const utility = utilityOf(token);
+	const spelledOut = PIXEL_LENGTH.test(utility);
+	const spacingStep = utility.endsWith("-px");
 
-	return PIXEL_LENGTH.test(utility) || utility.endsWith("-px");
-}
-
-/**
- * Answers whether a declaration's value pins a box to a length rather than letting its content decide.
- * @param written The declaration's value, as the stylesheet wrote it
- * @returns True when the value is a fixed length
- */
-export function isFixedDeclaration(written: string): boolean {
-	const trimmed = written.trim();
-
-	return FIXED_LENGTH_VALUE.test(trimmed) || SPACING_CALL.test(trimmed);
+	return spelledOut || spacingStep;
 }
 
 /**
  * Names the axis a declaration sizes, once the project has said whether a reading cap counts.
- * @param property The property being declared
- * @param allowMaxInline Whether a reading cap on the inline axis is left alone
- * @returns The axis, or an empty string when the declaration sizes nothing of interest
+ * @param {string} property The property being declared
+ * @param {boolean} allowMaxInline Whether a reading cap on the inline axis is left alone
+ * @returns {string} The axis, or an empty string when the declaration sizes nothing of interest
  */
 export function sizedAxisOf(property: string, allowMaxInline: boolean): string {
 	const name = property.toLowerCase();
@@ -362,8 +348,8 @@ export function sizedAxisOf(property: string, allowMaxInline: boolean): string {
 
 /**
  * Turns a camelCase style key into the CSS property it names.
- * @param written The key as JavaScript wrote it
- * @returns The kebab-case property
+ * @param {string} written The key as JavaScript wrote it
+ * @returns {string} The kebab-case property
  */
 export function cssPropertyOf(written: string): string {
 	return written.replace(CAMEL_HUMP, function toKebab(letter: string): string {
@@ -373,8 +359,8 @@ export function cssPropertyOf(written: string): string {
 
 /**
  * Splits an inline style string into the declarations it holds.
- * @param style The attribute value as it was written
- * @returns Every property and value, in the order they were written
+ * @param {string} style The attribute value as it was written
+ * @returns {{property: string; value: string}[]} Every property and value, in the order they were written
  */
 export function declarationsOf(style: string): {property: string; value: string}[] {
 	const found: {property: string; value: string}[] = [];
@@ -397,16 +383,17 @@ export function declarationsOf(style: string): {property: string; value: string}
 
 /**
  * Names what a declaration does to a box that the box should have decided for itself.
- * @param property The property as it was written
- * @param value The value as it was written
- * @param allowMaxInline Whether a reading cap on the inline axis is left alone
- * @returns What is wrong with it, or an empty string when nothing is
+ * @param {string} property The property as it was written
+ * @param {string} value The value as it was written
+ * @param {boolean} allowMaxInline Whether a reading cap on the inline axis is left alone
+ * @returns {string} What is wrong with it, or an empty string when nothing is
  */
 export function describePinnedDeclaration(property: string, value: string, allowMaxInline: boolean): string {
 	const axis = sizedAxisOf(property, allowMaxInline);
+	const trimmed = value.trim();
 	let message = "";
 
-	if (axis !== "" && isFixedDeclaration(value)) {
+	if (axis !== "" && (FIXED_LENGTH_VALUE.test(trimmed) || SPACING_CALL.test(trimmed))) {
 		message = `${property} pins an element to a fixed ${axis} size; let it take its natural size, or bound it with a viewport unit or a measured custom property`;
 	}
 

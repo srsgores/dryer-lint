@@ -5,7 +5,6 @@
  * A component's own `Props` is the exception, since it describes this one component and nothing else can share it.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 
 /** A backslash, which is how Windows writes the separator between one directory and the next. */
 const WINDOWS_SEPARATOR: RegExp = /\\/g;
@@ -23,37 +22,17 @@ const COMPONENT_FILE_PATTERN: RegExp = /\.(?:astro|svelte)$/;
 const COMPONENT_PROPS = "Props";
 
 /**
- * Answers whether a file sits inside a types directory or declares an environment.
- * @param filename The path of the file being linted
- * @returns True when the file is exempt from the rule
- */
-function isExemptFile(filename: string): boolean {
-	const normalized = filename.replace(WINDOWS_SEPARATOR, "/");
-
-	return TYPES_DIRECTORY_PATTERN.test(normalized) || AMBIENT_DECLARATIONS_PATTERN.test(normalized);
-}
-
-/**
- * Answers whether a declaration is a component's own props, which live with the component by convention.
- * @param node The interface or type declaration
- * @param filename The path of the file being linted
- * @returns True when a single-file component is declaring the props it takes
- */
-function isComponentProps(node: Rule.Node, filename: string): boolean {
-	const declared = readNode<{id?: {name?: string}}>(node).id?.name;
-
-	return COMPONENT_FILE_PATTERN.test(filename.replace(WINDOWS_SEPARATOR, "/")) && declared === COMPONENT_PROPS;
-}
-
-/**
  * Asks about one declared shape, unless it is the props of the component it stands in.
- * @param context The rule context
- * @param node The interface or type declaration
+ * @param {Rule.RuleContext} context The rule context
+ * @param {Rule.Node} node The interface or type declaration
  */
 function inspectDeclaration(context: Rule.RuleContext, node: unknown): void {
-	const declaration = readNode<Rule.Node>(node);
+	const declaration = node as Rule.Node;
+	const declared = (declaration as {id?: {name?: string}}).id?.name;
+	const normalized = context.filename.replace(WINDOWS_SEPARATOR, "/");
+	const componentProps = COMPONENT_FILE_PATTERN.test(normalized) && declared === COMPONENT_PROPS;
 
-	if (!isComponentProps(declaration, context.filename)) {
+	if (!componentProps) {
 		context.report({node: declaration, messageId: "typesDirectory"});
 	}
 }
@@ -71,13 +50,15 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches a file for a shape declared somewhere other than the types directory.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkTypeDeclarations(context: Rule.RuleContext): Rule.RuleListener {
+		const normalized = context.filename.replace(WINDOWS_SEPARATOR, "/");
+		const exempt = TYPES_DIRECTORY_PATTERN.test(normalized) || AMBIENT_DECLARATIONS_PATTERN.test(normalized);
 		let visitors: Rule.RuleListener = {};
 
-		if (!isExemptFile(context.filename)) {
+		if (!exempt) {
 			visitors = {
 				TSInterfaceDeclaration: function checkInterface(node: unknown): void {
 					inspectDeclaration(context, node);

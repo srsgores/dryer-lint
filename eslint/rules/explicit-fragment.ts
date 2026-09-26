@@ -4,7 +4,6 @@
  */
 import type {Rule} from "eslint";
 import {isAstroContext} from "#lib/astro.ts";
-import {readNode} from "#lib/nodes.ts";
 
 /** Forbids the shorthand fragment in Astro files; require an explicit `<Fragment>`. */
 const rule: Rule.RuleModule = {
@@ -19,8 +18,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reports every shorthand fragment in an Astro file.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkFragments(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
@@ -29,10 +28,10 @@ const rule: Rule.RuleModule = {
 			visitors = {
 				/**
 				 * Reports one shorthand fragment.
-				 * @param node The fragment
+				 * @param {Rule.Node} node The fragment
 				 */
 				JSXFragment: function reportShorthand(node: unknown): void {
-					context.report({node: readNode<Rule.Node>(node), messageId: "shorthand"});
+					context.report({node: node as Rule.Node, messageId: "shorthand"});
 				}
 			};
 		}

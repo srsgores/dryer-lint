@@ -28,9 +28,9 @@ const meta = {url: "https://github.com/srsgores/dryer-lint#dryernatural-size"};
 
 /**
  * Reads every stylesheet handed to stylelint and asks about the boxes that were sized in advance.
- * @param primary Whether the rule is turned on
- * @param secondary What the project said about reading caps
- * @returns The walk stylelint runs over the stylesheet
+ * @param {boolean} primary Whether the rule is turned on
+ * @param {NaturalSizeSecondary} secondary What the project said about reading caps
+ * @returns {(root: Root, postcssResult: PostcssResult) => void} The walk stylelint runs over the stylesheet
  */
 function checkNaturalSize(primary: boolean, secondary?: NaturalSizeSecondary): (root: Root, postcssResult: PostcssResult) => void {
 	return function walkStylesheet(root: Root, postcssResult: PostcssResult): void {

@@ -5,7 +5,6 @@
  * Let the loop run to its natural end, or express the exit with an array method like `find` or `some`.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 
 /** The loop statements that a break jumps out of when it is not inside a switch. */
 const LOOP_NODES: Set<string> = new Set(["ForStatement", "ForInStatement", "ForOfStatement", "WhileStatement", "DoWhileStatement"]);
@@ -15,22 +14,25 @@ const FUNCTION_NODES: Set<string> = new Set(["FunctionDeclaration", "FunctionExp
 
 /**
  * Answers whether a labelled break names a switch rather than a loop.
- * @param node The break statement
- * @param labelName The label it names
- * @returns True when the label belongs to a switch
+ * @param {Rule.Node} node The break statement
+ * @param {string} labelName The label it names
+ * @returns {boolean} True when the label belongs to a switch
  */
 function breaksLabelledSwitch(node: Rule.Node, labelName: string): boolean {
-	let statement = node.parent as Rule.Node | null;
+	let statement = node.parent as Rule.Node;
 	let isSwitch = false;
+	let walking = Boolean(statement);
 
-	while (statement && !FUNCTION_NODES.has(statement.type)) {
-		const labelled = readNode<{label?: {name?: string}; body?: {type?: string}}>(statement);
+	while (walking && !FUNCTION_NODES.has(statement.type)) {
+		const labelled = statement as {label?: {name?: string}; body?: {type?: string}; parent?: Rule.Node};
 
 		if (statement.type === "LabeledStatement" && labelled.label?.name === labelName) {
 			isSwitch = labelled.body?.type === "SwitchStatement";
-			statement = null;
+			walking = false;
+		} else if (labelled.parent) {
+			statement = labelled.parent;
 		} else {
-			statement = statement.parent as Rule.Node | null;
+			walking = false;
 		}
 	}
 
@@ -39,27 +41,30 @@ function breaksLabelledSwitch(node: Rule.Node, labelName: string): boolean {
 
 /**
  * Answers whether a break targets a switch statement rather than a loop.
- * @param node The break statement
- * @returns True when the statement breaks a switch
+ * @param {Rule.Node} node The break statement
+ * @returns {boolean} True when the statement breaks a switch
  */
 function isSwitchBreak(node: Rule.Node): boolean {
-	const labelName = readNode<{label?: {name?: string}}>(node).label?.name;
+	const labelName = (node as {label?: {name?: string}}).label?.name;
 	let isSwitch = false;
 
 	if (typeof labelName === "string") {
 		isSwitch = breaksLabelledSwitch(node, labelName);
 	} else {
-		let statement = node.parent as Rule.Node | null;
+		let statement = node.parent as Rule.Node;
+		let walking = Boolean(statement);
 
-		while (statement && !FUNCTION_NODES.has(statement.type)) {
+		while (walking && !FUNCTION_NODES.has(statement.type)) {
 			if (statement.type === "SwitchStatement") {
 				isSwitch = true;
-				statement = null;
+				walking = false;
 			} else if (LOOP_NODES.has(statement.type)) {
 				isSwitch = false;
-				statement = null;
+				walking = false;
+			} else if (statement.parent) {
+				statement = statement.parent as Rule.Node;
 			} else {
-				statement = statement.parent as Rule.Node | null;
+				walking = false;
 			}
 		}
 	}
@@ -80,14 +85,14 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every break in a file for one that jumps out of a loop.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkBreaks(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one break and asks about it when it jumps out of a loop.
-			 * @param node The break statement
+			 * @param {BreakStatement & Rule.NodeParentExtension} node The break statement
 			 */
 			BreakStatement: function inspectBreak(node): void {
 				if (!isSwitchBreak(node as Rule.Node)) {

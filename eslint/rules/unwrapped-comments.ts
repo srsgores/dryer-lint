@@ -22,8 +22,8 @@ const DRAWN_MARGIN: RegExp = /^\s*\*\s?/;
 
 /**
  * Reads the lines of a comment as the text of each rather than the drawing around it.
- * @param written The comment's whole text, without its delimiters
- * @returns What each line says
+ * @param {string} written The comment's whole text, without its delimiters
+ * @returns {string[]} What each line says
  */
 function readLines(written: string): string[] {
 	return written.split("\n").map(function toText(line: string): string {
@@ -32,18 +32,8 @@ function readLines(written: string): string[] {
 }
 
 /**
- * Answers whether a line leaves its sentence unfinished for the next one to carry.
- * @param line What the line says
- * @param next What the line below says
- * @returns True when the two are one sentence split in half
- */
-function wrapsOnto(line: string, next: string): boolean {
-	return Boolean(line) && Boolean(next) && !FINISHED.test(line) && !TAG.test(line) && !TAG.test(next) && !DIRECTIVE.test(next);
-}
-
-/**
  * Reads the file's comments once, whichever kind of source it came from.
- * @param context The rule context
+ * @param {Rule.RuleContext} context The rule context
  */
 function inspectComments(context: Rule.RuleContext): void {
 	const comments = context.sourceCode.getAllComments();
@@ -55,7 +45,17 @@ function inspectComments(context: Rule.RuleContext): void {
 			const line = lines.at(index) ?? "";
 			const at = {line: (comment.loc?.start.line ?? 1) + index, column: 0};
 
-			if (index + 1 < lines.length && wrapsOnto(line, lines.at(index + 1) ?? "")) {
+			const next = lines.at(index + 1) ?? "";
+
+			if (
+				index + 1 < lines.length &&
+				Boolean(line) &&
+				Boolean(next) &&
+				!FINISHED.test(line) &&
+				!TAG.test(line) &&
+				!TAG.test(next) &&
+				!DIRECTIVE.test(next)
+			) {
 				context.report({loc: {start: at, end: at}, messageId: "wrapped"});
 			} else if (line.length > COMFORTABLE) {
 				context.report({loc: {start: at, end: at}, messageId: "long", data: {width: String(line.length), comfortable: String(COMFORTABLE)}});
@@ -78,8 +78,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every comment in a file, line by line, and asks about the ones that run on.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkComments(context: Rule.RuleContext): Rule.RuleListener {
 		return {

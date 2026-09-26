@@ -113,7 +113,7 @@ const STYLESHEET_TEXT = readFileSync(STYLESHEET, "utf8");
 
 /**
  * Reads every utility the stylesheet defines, keeping the star that stands for a value.
- * @returns The name of each utility, as the stylesheet wrote it
+ * @returns {Set<string>} The name of each utility, as the stylesheet wrote it
  */
 function readDefinedUtilities(): Set<string> {
 	const defined: Set<string> = new Set();
@@ -130,8 +130,8 @@ const DEFINED = readDefinedUtilities();
 
 /**
  * Reads back what one utility declares, braces and all, so a test can ask which values it takes.
- * @param utility The utility's name, as the stylesheet wrote it
- * @returns Everything between its braces, or an empty string when the stylesheet does not define it
+ * @param {string} utility The utility's name, as the stylesheet wrote it
+ * @returns {string} Everything between its braces, or an empty string when the stylesheet does not define it
  */
 function bodyOf(utility: string): string {
 	const opened = STYLESHEET_TEXT.indexOf(`@utility ${utility} {`);
@@ -159,8 +159,8 @@ function bodyOf(utility: string): string {
  * Answers whether a class the rule suggested for a keyword value is one somebody could actually write.
  * A keyword needs a utility of its own: a `foo-*` pattern matches a number or an arbitrary value and generates nothing for `auto`.
  * So it counts only when this stylesheet names the whole class, or when Tailwind ships the prefix it is built on.
- * @param suggested The class the rule recommended
- * @returns True when the class resolves to something
+ * @param {string} suggested The class the rule recommended
+ * @returns {boolean} True when the class resolves to something
  */
 function isWritable(suggested: string): boolean {
 	const cut = suggested.lastIndexOf("-");
@@ -171,8 +171,8 @@ function isWritable(suggested: string): boolean {
 
 /**
  * Reads the class out of the sentence the rule wrote about a physical one.
- * @param token The physical class
- * @returns The class the rule recommended instead
+ * @param {string} token The physical class
+ * @returns {string} The class the rule recommended instead
  */
 function suggestionFor(token: string): string {
 	const explanation = describePhysicalClass(token);

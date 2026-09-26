@@ -5,15 +5,14 @@
  */
 import type {Rule} from "eslint";
 import {attributeNameOf, isAstroContext} from "#lib/astro.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {AstroAttribute, AstroExpression} from "#lib/types/astro.ts";
 
 /**
  * Answers whether an expression is a ternary or a `||` / `&&` that belongs in `class:list`.
- * @param expression The expression inside `class={...}`
- * @returns True when `class:list` should have been used
+ * @param {AstroExpression} expression The expression inside `class={...}`
+ * @returns {boolean} True when `class:list` should have been used
  */
-function isConditionalClass(expression: AstroExpression | undefined): boolean {
+function isConditionalClass(expression?: AstroExpression): boolean {
 	return (
 		expression?.type === "ConditionalExpression" ||
 		(expression?.type === "LogicalExpression" && (expression.operator === "||" || expression.operator === "&&"))
@@ -33,8 +32,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every `class` attribute in an Astro file and asks about conditionals written there.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkClassList(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
@@ -43,14 +42,14 @@ const rule: Rule.RuleModule = {
 			visitors = {
 				/**
 				 * Asks about one attribute that may be a conditional class.
-				 * @param node The attribute
+				 * @param {AstroAttribute} node The attribute
 				 */
 				JSXAttribute: function inspectAttribute(node: unknown): void {
-					const attribute = readNode<AstroAttribute>(node);
+					const attribute = node as AstroAttribute;
 					const value = attribute.value;
 
 					if (attributeNameOf(attribute) === "class" && value?.type === "JSXExpressionContainer" && isConditionalClass(value.expression)) {
-						context.report({node: readNode<Rule.Node>(node), messageId: "useClassList"});
+						context.report({node: node as Rule.Node, messageId: "useClassList"});
 					}
 				}
 			};

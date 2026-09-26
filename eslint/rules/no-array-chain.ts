@@ -11,10 +11,10 @@ const WALKING_METHODS: Set<string> = new Set(["map", "filter", "flatMap", "reduc
 
 /**
  * Names the array method called on a value, when the call is written as `value.method(...)`.
- * @param node The call, or whatever sits where a call was expected
- * @returns The method name, or an empty string when it is not that shape
+ * @param {Rule.Node} node The call, or whatever sits where a call was expected
+ * @returns {string} The method name, or an empty string when it is not that shape
  */
-function walkingMethodName(node: Rule.Node | null | undefined): string {
+function walkingMethodName(node?: Rule.Node): string {
 	let name = "";
 
 	if (node?.type === "CallExpression") {
@@ -23,7 +23,7 @@ function walkingMethodName(node: Rule.Node | null | undefined): string {
 		if (callee?.type === "MemberExpression" && !readNode<{computed?: boolean}>(callee).computed) {
 			const property = readNode<{property?: Rule.Node}>(callee).property;
 
-			const written = readNode<{name?: string}>(property).name ?? "";
+			const written = (property as {name?: string}).name ?? "";
 
 			if (property?.type === "Identifier" && WALKING_METHODS.has(written)) {
 				name = written;
@@ -47,20 +47,20 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every call in a file for a walk fed straight into another walk.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkArrayChains(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one call and asks about a walk fed straight into another walk.
-			 * @param node The call expression
+			 * @param {SimpleCallExpression & Rule.NodeParentExtension} node The call expression
 			 */
 			CallExpression: function checkCall(node): void {
 				const outer = walkingMethodName(node as Rule.Node);
 
 				if (outer !== "") {
-					const callee = readNode<{callee?: {object?: Rule.Node}}>(node).callee;
+					const callee = (node as {callee?: {object?: Rule.Node}}).callee;
 					const inner = walkingMethodName(callee?.object);
 
 					if (inner !== "") {

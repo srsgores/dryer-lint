@@ -4,23 +4,11 @@
  * Pages under `pages/` are routes, not components, and are left alone.
  */
 import type {Rule} from "eslint";
-import {isAstroContext, isAstroPage} from "#lib/astro.ts";
-import {readNode} from "#lib/nodes.ts";
+import {ASTRO_PAGE, isAstroContext, WINDOWS_SEPARATOR} from "#lib/astro.ts";
 import type {AstroNamedArgument} from "#lib/types/astro.ts";
 
 /** The rest names this house accepts for leftover props. */
 const REST_NAMES: Set<string> = new Set(["attributes", "rest"]);
-
-/**
- * Reads the identifier a rest or spread binds, when it is a bare name.
- * @param node The rest element or spread attribute
- * @returns The name, or an empty string
- */
-function identifierOf(node: unknown): string {
-	const argument = readNode<AstroNamedArgument>(node).argument;
-
-	return argument?.type === "Identifier" && typeof argument.name === "string" ? argument.name : "";
-}
 
 /** Requires Astro components to rest leftover props and spread them onto an element. */
 const rule: Rule.RuleModule = {
@@ -36,23 +24,24 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches rest bindings and spreads in an Astro component, and asks that one accepted name do both jobs.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkSpreadAttributes(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
 
-		if (isAstroContext(context) && !isAstroPage(context.filename)) {
+		if (isAstroContext(context) && !ASTRO_PAGE.test(context.filename.replace(WINDOWS_SEPARATOR, "/"))) {
 			const rested: Set<string> = new Set();
 			const spread: Set<string> = new Set();
 
 			visitors = {
 				/**
 				 * Notes a rest binding named `attributes` or `rest`.
-				 * @param node The rest element
+				 * @param {AstroNamedArgument} node The rest element
 				 */
 				RestElement: function noteRest(node: unknown): void {
-					const name = identifierOf(node);
+					const argument = (node as AstroNamedArgument).argument;
+					const name = argument?.type === "Identifier" && typeof argument.name === "string" ? argument.name : "";
 
 					if (REST_NAMES.has(name)) {
 						rested.add(name);
@@ -60,10 +49,11 @@ const rule: Rule.RuleModule = {
 				},
 				/**
 				 * Notes a spread of a bare identifier.
-				 * @param node The spread attribute
+				 * @param {AstroNamedArgument} node The spread attribute
 				 */
 				JSXSpreadAttribute: function noteSpread(node: unknown): void {
-					const name = identifierOf(node);
+					const argument = (node as AstroNamedArgument).argument;
+					const name = argument?.type === "Identifier" && typeof argument.name === "string" ? argument.name : "";
 
 					if (REST_NAMES.has(name)) {
 						spread.add(name);
@@ -71,7 +61,7 @@ const rule: Rule.RuleModule = {
 				},
 				/**
 				 * Reports when no accepted name was both rested and spread.
-				 * @param node The program
+				 * @param {AST.Program | (AST.Program & { parent: null; })} node The program
 				 */
 				"Program:exit": function reportMissing(node): void {
 					const matched = [...rested].some(function wasSpread(name: string): boolean {

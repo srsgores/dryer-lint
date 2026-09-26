@@ -9,19 +9,9 @@ import type {Rule} from "eslint";
 import type {WalkedFunction} from "#lib/types/walked-function.ts";
 
 /**
- * Remembers a function while its body is walked.
- * @param walked The walked function stack
- * @param node The function
- * @param isArrow Whether it is an arrow
- */
-function enterFunction(walked: WalkedFunction[], node: Rule.Node, isArrow: boolean): void {
-	walked.push({node, isArrow, borrowsThis: false});
-}
-
-/**
  * Finishes with a function, and asks about it if it was an arrow that never borrowed anything.
- * @param walked The walked function stack
- * @param context The rule context
+ * @param {WalkedFunction[]} walked The walked function stack
+ * @param {Rule.RuleContext} context The rule context
  */
 function leaveFunction(walked: WalkedFunction[], context: Rule.RuleContext): void {
 	const finished = walked.pop();
@@ -44,8 +34,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Walks every function in a file and asks about each arrow that borrowed nothing.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkArrows(context: Rule.RuleContext): Rule.RuleListener {
 		/** The functions being walked through, innermost last, so a `this` is credited to the one it belongs to. */
@@ -53,19 +43,19 @@ const rule: Rule.RuleModule = {
 
 		return {
 			ArrowFunctionExpression: function enterArrow(node): void {
-				enterFunction(walked, node as Rule.Node, true);
+				walked.push({node: node as Rule.Node, isArrow: true, borrowsThis: false});
 			},
 			"ArrowFunctionExpression:exit": function exitArrow(): void {
 				leaveFunction(walked, context);
 			},
 			FunctionDeclaration: function enterDeclaration(node): void {
-				enterFunction(walked, node as Rule.Node, false);
+				walked.push({node: node as Rule.Node, isArrow: false, borrowsThis: false});
 			},
 			"FunctionDeclaration:exit": function exitDeclaration(): void {
 				leaveFunction(walked, context);
 			},
 			FunctionExpression: function enterExpression(node): void {
-				enterFunction(walked, node as Rule.Node, false);
+				walked.push({node: node as Rule.Node, isArrow: false, borrowsThis: false});
 			},
 			"FunctionExpression:exit": function exitExpression(): void {
 				leaveFunction(walked, context);

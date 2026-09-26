@@ -54,8 +54,8 @@ const SQL_PATTERNS: RegExp[] = [
 
 /**
  * Answers whether a string is a database statement written inline.
- * @param written The text to read
- * @returns True when the text is a query
+ * @param {string} written The text to read
+ * @returns {boolean} True when the text is a query
  */
 function isInlineSql(written: string): boolean {
 	const trimmed = written.trim();
@@ -83,17 +83,17 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every string in a file for a statement that should have been a query file.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkInlineSql(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one string and asks about a statement written where a query file was wanted.
-			 * @param node The literal
+			 * @param {Rule.Node} node The literal
 			 */
 			Literal: function inspectLiteral(node): void {
-				const parentType = (node.parent as Rule.Node | null)?.type;
+				const parentType = (node.parent as Rule.Node)?.type;
 				const isImportOrExport = parentType === "ImportDeclaration" || parentType === "ExportNamedDeclaration" || parentType === "ExportAllDeclaration";
 
 				if (!isImportOrExport && typeof node.value === "string" && isInlineSql(node.value)) {
@@ -102,7 +102,7 @@ const rule: Rule.RuleModule = {
 			},
 			/**
 			 * Reads one template and asks about a statement assembled inside it.
-			 * @param node The template literal
+			 * @param {TemplateLiteral & Rule.NodeParentExtension} node The template literal
 			 */
 			TemplateLiteral: function inspectTemplate(node): void {
 				const written = node.quasis

@@ -5,7 +5,6 @@
  * The stylesheet is held to the same rule by stylelint, which also insists the tokens are written in oklch.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 
 /** A colour written out, as a hex triplet or as one of the functions that take channels. */
 const WRITTEN_COLOUR: RegExp = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\s*\(/i;
@@ -27,14 +26,14 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every string in a file for a colour somebody typed out.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkColours(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one string and asks about a colour somebody typed out.
-			 * @param node The literal
+			 * @param {Rule.Node} node The literal
 			 */
 			Literal: function checkLiteral(node): void {
 				const isWrittenColour = typeof node.value === "string" && WRITTEN_COLOUR.test(node.value);
@@ -45,11 +44,11 @@ const rule: Rule.RuleModule = {
 			},
 			/**
 			 * Reads one piece of a template and asks about a colour somebody typed out.
-			 * @param node The template part
+			 * @param {TemplateElement & Rule.NodeParentExtension} node The template part
 			 */
 			TemplateElement: function checkTemplatePart(node): void {
 				if (WRITTEN_COLOUR.test(node.value.raw) && !DEFINES_TOKENS.test(context.filename)) {
-					context.report({node: readNode<Rule.Node>(node), messageId: "written"});
+					context.report({node: node as Rule.Node, messageId: "written"});
 				}
 			}
 		};

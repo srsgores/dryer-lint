@@ -8,21 +8,12 @@ import type {Linter} from "eslint";
 import {dryerLint} from "#eslint/index.ts";
 import type {DryerLintOptions} from "#lib/types/options.ts";
 
-/**
- * Answers whether a rule that spoke was the denylist.
- * @param rule The rule that reported
- * @returns True when it was id-denylist
- */
-function isDenylist(rule: string): boolean {
-	return rule === "id-denylist";
-}
-
 /** Where the files this test lints sit, whichever directory the test was started from. */
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 /**
  * Lints the fixtures with the whole house config and gathers what was said about each file.
- * @returns Every message, as the file it was about and the text of what was said
+ * @returns {Promise<{file: string; rule: string; text: string}[]>} Every message, as the file it was about and the text of what was said
  */
 async function lintFixtures(): Promise<{file: string; rule: string; text: string}[]> {
 	const configuration = await dryerLint({svelte: true, astro: true});
@@ -42,11 +33,11 @@ async function lintFixtures(): Promise<{file: string; rule: string; text: string
 
 /**
  * Answers whether one file was told one thing.
- * @param said The gathered lint reports
- * @param file The fixture
- * @param rule The rule that should have spoken
- * @param wanted What it should have said
- * @returns True when that message is among the ones gathered
+ * @param {Array<{file: string; rule: string; text: string}>} said The gathered lint reports
+ * @param {string} file The fixture
+ * @param {string} rule The rule that should have spoken
+ * @param {string} wanted What it should have said
+ * @returns {boolean} True when that message is among the ones gathered
  */
 function reported(said: Array<{file: string; rule: string; text: string}>, file: string, rule: string, wanted: string): boolean {
 	return said.some(function matches(one): boolean {
@@ -80,9 +71,9 @@ test("an astro page may redirect from its frontmatter without answering twice", 
 
 /**
  * Lints one line of TypeScript with the house config, and names the rules that spoke.
- * @param code The line to lint
- * @param options What the project would have said about itself
- * @returns Every rule that reported, in the order it reported
+ * @param {string} code The line to lint
+ * @param {DryerLintOptions} options What the project would have said about itself
+ * @returns {Promise<string[]>} Every rule that reported, in the order it reported
  */
 async function rulesThatSpoke(code: string, options: DryerLintOptions): Promise<string[]> {
 	const configuration = await dryerLint(options);
@@ -103,20 +94,40 @@ test("a vague name is denied until the project says the shape is not its own", a
 		allowNames: ["content", "params", "items", "item"]
 	});
 
-	assert.equal(denied.filter(isDenylist).length, 2);
-	assert.equal(allowed.filter(isDenylist).length, 0);
+	assert.equal(
+		denied.filter(function isDenylist(rule: string): boolean {
+			return rule === "id-denylist";
+		}).length,
+		2
+	);
+	assert.equal(
+		allowed.filter(function isDenylist(rule: string): boolean {
+			return rule === "id-denylist";
+		}).length,
+		0
+	);
 });
 
 test("allowing a name leaves the rest of the denylist standing", async function checksAllowNamesIsNarrow(): Promise<void> {
 	const spoke = await rulesThatSpoke('export const tag = {content: "one", payload: "two"};', {documentation: false, allowNames: ["content"]});
 
-	assert.equal(spoke.filter(isDenylist).length, 1);
+	assert.equal(
+		spoke.filter(function isDenylist(rule: string): boolean {
+			return rule === "id-denylist";
+		}).length,
+		1
+	);
 });
 
 test("a name the project adds is denied alongside the built-in ones", async function checksVagueNamesStillAdds(): Promise<void> {
 	const spoke = await rulesThatSpoke('export const tag = {blob: "one"};', {documentation: false, vagueNames: ["blob"]});
 
-	assert.equal(spoke.filter(isDenylist).length, 1);
+	assert.equal(
+		spoke.filter(function isDenylist(rule: string): boolean {
+			return rule === "id-denylist";
+		}).length,
+		1
+	);
 });
 
 test("the HTML layer reports bare divs and leaves dl groups alone", async function checksHtmlBareDivs(): Promise<void> {
@@ -142,7 +153,7 @@ test("the HTML layer reports bare divs and leaves dl groups alone", async functi
 test("typed layers ignore framework virtual script blocks so typescript project service skips them", async function checksFrameworkVirtualIgnores(): Promise<void> {
 	const configuration = await dryerLint({astro: true, typed: true});
 	const typedConfig = configuration.find(function isTypedLayer(one): boolean {
-		const parserOptions = one.languageOptions?.parserOptions as {projectService?: boolean} | undefined;
+		const parserOptions = one.languageOptions?.parserOptions as {projectService?: boolean};
 		return parserOptions?.projectService === true;
 	});
 

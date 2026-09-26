@@ -12,7 +12,6 @@ import jsdoc from "eslint-plugin-jsdoc";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 import {DEFAULT_ALIASES} from "#lib/aliases.ts";
-import {readNode} from "#lib/nodes.ts";
 import {loadOptional} from "#lib/optional.ts";
 import type {DryerLintOptions} from "#lib/types/options.ts";
 import type {AstroPlugin, SveltePlugin} from "#lib/types/optional-peers.ts";
@@ -307,8 +306,8 @@ const NO_NULL = {
 
 /**
  * Builds the rules every file answers to, with the parts a project asked for turned on.
- * @param options What the project said about itself
- * @returns The rules, ready to be given to as many file globs as the project has kinds of file
+ * @param {DryerLintOptions} options What the project said about itself
+ * @returns {Linter.RulesRecord} The rules, ready to be given to as many file globs as the project has kinds of file
  */
 function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 	const restricted = options.noNull === true ? [...CODE_STYLE, NO_NULL] : CODE_STYLE;
@@ -348,9 +347,9 @@ function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 
 /**
  * Builds the svelte layers, loading the svelte plugin and parser only for a project that has components.
- * @param options What the project said about itself
- * @param houseRules The rules every file answers to
- * @returns The layers to add, or none when the project has no svelte in it
+ * @param {DryerLintOptions} options What the project said about itself
+ * @param {Linter.RulesRecord} houseRules The rules every file answers to
+ * @returns {Promise<Linter.Config[]>} The layers to add, or none when the project has no svelte in it
  */
 async function buildSvelteLayers(options: DryerLintOptions, houseRules: Linter.RulesRecord): Promise<Linter.Config[]> {
 	const svelte = await loadOptional<SveltePlugin>(SVELTE_PLUGIN);
@@ -375,8 +374,8 @@ async function buildSvelteLayers(options: DryerLintOptions, houseRules: Linter.R
 
 /**
  * Builds the astro layers, loading the astro plugin and parser only for a project that has pages.
- * @param houseRules The rules every file answers to
- * @returns The layers to add, or none when the project has no astro in it
+ * @param {Linter.RulesRecord} houseRules The rules every file answers to
+ * @returns {Promise<Linter.Config[]>} The layers to add, or none when the project has no astro in it
  */
 async function buildAstroLayers(houseRules: Linter.RulesRecord): Promise<Linter.Config[]> {
 	const astro = await loadOptional<AstroPlugin>(ASTRO_PLUGIN);
@@ -411,7 +410,7 @@ async function buildAstroLayers(houseRules: Linter.RulesRecord): Promise<Linter.
 
 /**
  * Builds the HTML layers, loading the HTML parser only for a project that has HTML markup files.
- * @returns The layers to add, or none when the project has no HTML in it
+ * @returns {Promise<Linter.Config[]>} The layers to add, or none when the project has no HTML in it
  */
 async function buildHtmlLayers(): Promise<Linter.Config[]> {
 	const htmlParser = await loadOptional<Linter.Parser>(HTML_PARSER);
@@ -434,8 +433,8 @@ async function buildHtmlLayers(): Promise<Linter.Config[]> {
 
 /**
  * Builds the whole flat config a project answers to, with only the parts it asked for.
- * @param options What the project said about itself
- * @returns The flat config, ready to be the default export of an eslint config file
+ * @param {DryerLintOptions} options What the project said about itself
+ * @returns {Promise<Linter.Config[]>} The flat config, ready to be the default export of an eslint config file
  */
 export async function dryerLint(options: DryerLintOptions = {}): Promise<Linter.Config[]> {
 	const files = options.files ?? DEFAULT_FILES;
@@ -479,35 +478,33 @@ export async function dryerLint(options: DryerLintOptions = {}): Promise<Linter.
 					}
 				];
 
-	return readNode<Linter.Config[]>(
-		defineConfig(
-			globalIgnores([...DEFAULT_IGNORES, ...(options.ignores ?? [])]),
-			js.configs.recommended,
-			...tseslint.configs.recommended,
-			prettier,
-			...svelteLayers,
-			...astroLayers,
-			...htmlLayers,
-			{
-				plugins: canonical === undefined ? {dryer: plugin, jsdoc} : {dryer: plugin, jsdoc, "tailwind-canonical-classes": canonical},
-				settings: {jsdoc: {mode: "typescript"}},
-				languageOptions: {globals: {...globals.browser, ...globals.node}},
-				rules: {"no-undef": "off"}
-			},
-			{files, rules: houseRules},
-			...documented,
-			...typedLayers,
-			{
-				files: testFiles,
-				rules: {
-					"@typescript-eslint/no-explicit-any": "off",
-					"id-denylist": "off",
-					"no-magic-numbers": "off",
-					"@typescript-eslint/no-magic-numbers": "off"
-				}
+	return defineConfig(
+		globalIgnores([...DEFAULT_IGNORES, ...(options.ignores ?? [])]),
+		js.configs.recommended,
+		...tseslint.configs.recommended,
+		prettier,
+		...svelteLayers,
+		...astroLayers,
+		...htmlLayers,
+		{
+			plugins: canonical === undefined ? {dryer: plugin, jsdoc} : {dryer: plugin, jsdoc, "tailwind-canonical-classes": canonical},
+			settings: {jsdoc: {mode: "typescript"}},
+			languageOptions: {globals: {...globals.browser, ...globals.node}},
+			rules: {"no-undef": "off"}
+		},
+		{files, rules: houseRules},
+		...documented,
+		...typedLayers,
+		{
+			files: testFiles,
+			rules: {
+				"@typescript-eslint/no-explicit-any": "off",
+				"id-denylist": "off",
+				"no-magic-numbers": "off",
+				"@typescript-eslint/no-magic-numbers": "off"
 			}
-		)
-	);
+		}
+	) as Linter.Config[];
 }
 
 export default dryerLint;

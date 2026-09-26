@@ -4,7 +4,6 @@
  * A project with no svelte in it would then be told to install svelte before it could type check its own lint config.
  * So the name travels as a value, and the one place it is read is here.
  */
-import {readNode} from "#lib/nodes.ts";
 
 /** What node says when the package is simply not installed, as against broken. */
 const MISSING_MODULE: Set<string> = new Set(["ERR_MODULE_NOT_FOUND", "MODULE_NOT_FOUND"]);
@@ -12,12 +11,12 @@ const MISSING_MODULE: Set<string> = new Set(["ERR_MODULE_NOT_FOUND", "MODULE_NOT
 /**
  * Says what went wrong in terms of what to do about it, when what went wrong is an absent package.
  * Anything else is handed back as it came, since only a missing package has an obvious answer.
- * @param name The package that would not load
- * @param thrown What loading it threw
- * @returns The error to raise in its place
+ * @param {string} name The package that would not load
+ * @param {{code?: string}} thrown What loading it threw
+ * @returns {Error | {code?: string}} The error to raise in its place
  */
 function explainMissing(name: string, thrown: unknown): unknown {
-	const code = readNode<{code?: string}>(thrown).code ?? "";
+	const code = (thrown as {code?: string}).code ?? "";
 	let explained: unknown = thrown;
 
 	if (MISSING_MODULE.has(code)) {
@@ -29,8 +28,8 @@ function explainMissing(name: string, thrown: unknown): unknown {
 
 /**
  * Loads a package only when a project has asked for the framework it belongs to.
- * @param name The package to load, passed as a value so nothing resolves it until this runs
- * @returns What the package exports, read as the shape this package uses of it
+ * @param {string} name The package to load, passed as a value so nothing resolves it until this runs
+ * @returns {Promise<Shape>} What the package exports, read as the shape this package uses of it
  * @throws When the package is not installed, saying which one to install
  */
 export async function loadOptional<Shape>(name: string): Promise<Shape> {
@@ -42,7 +41,7 @@ export async function loadOptional<Shape>(name: string): Promise<Shape> {
 		throw explainMissing(name, thrown);
 	}
 
-	const exported = readNode<{default?: Shape}>(loaded);
+	const exported = loaded as {default?: Shape};
 
-	return exported.default ?? readNode<Shape>(loaded);
+	return exported.default ?? (loaded as Shape);
 }

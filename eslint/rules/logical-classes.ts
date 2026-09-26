@@ -20,8 +20,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every class in a file and asks about the ones that name a side of the screen.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkClassNames(context: Rule.RuleContext): Rule.RuleListener {
 		return createClassVisitor(function reportPhysical(token: string, node: Rule.Node): void {

@@ -4,7 +4,6 @@
  * An `<hgroup>` marks the subheadings and taglines as secondary to the main heading.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 import type {TaggedNode} from "#lib/types/markup.ts";
 
 /** A heading tag, from h1 through h6. */
@@ -18,11 +17,11 @@ const DOCUMENT_ROOTS: Set<string> = new Set(["html", "body"]);
 
 /**
  * Reads the tag name of an element across HTML, Astro, Svelte, JSX and Vue parsers.
- * @param node The AST node to inspect
- * @returns The lowercase tag name, or an empty string when the node is not an element
+ * @param {TaggedNode} node The AST node to inspect
+ * @returns {string} The lowercase tag name, or an empty string when the node is not an element
  */
 function tagNameOf(node: unknown): string {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	let name = "";
 
 	if (tagged.type === "JSXElement") {
@@ -31,7 +30,7 @@ function tagNameOf(node: unknown): string {
 			name = identifier.name;
 		}
 	} else if (tagged.type === "SvelteElement") {
-		const svelteName = tagged.name as {type?: string; name?: string} | undefined;
+		const svelteName = tagged.name as {type?: string; name?: string};
 		if (typeof svelteName?.name === "string") {
 			name = svelteName.name;
 		}
@@ -50,30 +49,12 @@ function tagNameOf(node: unknown): string {
 }
 
 /**
- * Answers whether a tag name represents a heading from h1 through h6.
- * @param name The tag name to test
- * @returns True when the tag is an h1, h2, h3, h4, h5 or h6
- */
-function isHeading(name: string): boolean {
-	return HEADING_TAG.test(name);
-}
-
-/**
- * Answers whether a tag name represents a paragraph tag.
- * @param name The tag name to test
- * @returns True when the tag is a p
- */
-function isParagraph(name: string): boolean {
-	return name.toLowerCase() === "p";
-}
-
-/**
  * Reads the children of an element node across parsers.
- * @param node The AST node
- * @returns The array of children, or an empty list
+ * @param {TaggedNode} node The AST node
+ * @returns {TaggedNode[]} The array of children, or an empty list
  */
 function childrenOf(node: unknown): unknown[] {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	let children: unknown[] = [];
 
 	if (Array.isArray(tagged.children)) {
@@ -85,11 +66,11 @@ function childrenOf(node: unknown): unknown[] {
 
 /**
  * Answers whether a child node is formatting whitespace or a comment.
- * @param candidate The child AST node
- * @returns True when the node can be ignored
+ * @param {TaggedNode} candidate The child AST node
+ * @returns {boolean} True when the node can be ignored
  */
 function isIgnoredChild(candidate: unknown): boolean {
-	const child = readNode<{type?: string; value?: unknown; expression?: {type?: string}}>(candidate);
+	const child = candidate as {type?: string; value?: unknown; expression?: {type?: string}};
 	let ignored = false;
 
 	if (child.type === "JSXText" || child.type === "SvelteText" || child.type === "Text" || child.type === "VText") {
@@ -105,8 +86,8 @@ function isIgnoredChild(candidate: unknown): boolean {
 
 /**
  * Gathers the significant children of an element, skipping whitespace and comments.
- * @param node The AST node
- * @returns The list of significant child nodes
+ * @param {TaggedNode} node The AST node
+ * @returns {TaggedNode[]} The list of significant child nodes
  */
 function significantChildrenOf(node: unknown): unknown[] {
 	return childrenOf(node).filter(function isSignificant(candidate: unknown): boolean {
@@ -117,8 +98,8 @@ function significantChildrenOf(node: unknown): unknown[] {
 /**
  * Answers whether a list of children matches the pattern of headings followed by paragraphs.
  * Must contain at least one heading, only headings and paragraphs in order, and at least two elements total.
- * @param children The significant child nodes
- * @returns True when the children form a heading group pattern
+ * @param {TaggedNode[]} children The significant child nodes
+ * @returns {boolean} True when the children form a heading group pattern
  */
 function matchesHeadingGroupPattern(children: unknown[]): boolean {
 	let index = 0;
@@ -126,12 +107,12 @@ function matchesHeadingGroupPattern(children: unknown[]): boolean {
 	let paragraphsCount = 0;
 	let matches = false;
 
-	while (index < children.length && isHeading(tagNameOf(children[index]))) {
+	while (index < children.length && HEADING_TAG.test(tagNameOf(children[index]))) {
 		headingsCount++;
 		index++;
 	}
 
-	while (index < children.length && isParagraph(tagNameOf(children[index]))) {
+	while (index < children.length && tagNameOf(children[index]).toLowerCase() === "p") {
 		paragraphsCount++;
 		index++;
 	}
@@ -145,20 +126,20 @@ function matchesHeadingGroupPattern(children: unknown[]): boolean {
 
 /**
  * Finds the opening tag or best node to report on, so the squiggly line stays on the tag itself.
- * @param node The element node
- * @returns The opening tag when available, or the node itself
+ * @param {TaggedNode} node The element node
+ * @returns {Rule.Node} The opening tag when available, or the node itself
  */
 function targetOf(node: unknown): Rule.Node {
-	const tagged = readNode<TaggedNode>(node);
+	const tagged = node as TaggedNode;
 	const target = tagged.openingElement ?? tagged.startTag ?? tagged;
 
-	return readNode<Rule.Node>(target);
+	return target as Rule.Node;
 }
 
 /**
  * Inspects one element and warns when headings followed by paragraphs are wrapped in another element.
- * @param context The rule context
- * @param node The element node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {TaggedNode} node The element node
  */
 function inspectElement(context: Rule.RuleContext, node: unknown): void {
 	const tag = tagNameOf(node);
@@ -189,8 +170,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every element in markup and asks about headings followed by paragraphs outside an hgroup.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkHeadingGroups(context: Rule.RuleContext): Rule.RuleListener {
 		return {

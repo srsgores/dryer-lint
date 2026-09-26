@@ -4,13 +4,12 @@
  * Content that should be hidden visually but accessible to assistive technologies should use `sr-only` instead.
  */
 import type {Rule} from "eslint";
-import {readNode} from "#lib/nodes.ts";
 import type {HtmlAttributeNode, JsxAttributeNode, SvelteAttributeNode, SvelteShorthandNode} from "#lib/types/markup.ts";
 
 /**
  * Answers whether a JSX attribute value is explicitly set to boolean false.
- * @param attribute The JSX attribute
- * @returns True when the value is explicitly false
+ * @param {JsxAttributeNode} attribute The JSX attribute
+ * @returns {boolean} True when the value is explicitly false
  */
 function isJsxExplicitlyFalse(attribute: JsxAttributeNode): boolean {
 	const value = attribute.value;
@@ -27,8 +26,8 @@ function isJsxExplicitlyFalse(attribute: JsxAttributeNode): boolean {
 
 /**
  * Answers whether a Svelte attribute value is explicitly set to boolean false.
- * @param attribute The Svelte attribute
- * @returns True when the value is explicitly false
+ * @param {SvelteAttributeNode} attribute The Svelte attribute
+ * @returns {boolean} True when the value is explicitly false
  */
 function isSvelteExplicitlyFalse(attribute: SvelteAttributeNode): boolean {
 	let isFalse = false;
@@ -45,53 +44,53 @@ function isSvelteExplicitlyFalse(attribute: SvelteAttributeNode): boolean {
 
 /**
  * Checks a JSX hidden attribute and warns when it hides content.
- * @param context The rule context
- * @param node The JSX attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {JsxAttributeNode} node The JSX attribute node
  */
 function inspectJsxHidden(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<JsxAttributeNode>(node);
+	const attribute = node as JsxAttributeNode;
 
 	if (!isJsxExplicitlyFalse(attribute)) {
-		context.report({node: readNode<Rule.Node>(node), messageId: "hiddenAttribute"});
+		context.report({node: node as Rule.Node, messageId: "hiddenAttribute"});
 	}
 }
 
 /**
  * Checks a Svelte hidden attribute and warns when it hides content.
- * @param context The rule context
- * @param node The Svelte attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {SvelteAttributeNode} node The Svelte attribute node
  */
 function inspectSvelteHidden(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<SvelteAttributeNode>(node);
+	const attribute = node as SvelteAttributeNode;
 
 	if (!isSvelteExplicitlyFalse(attribute)) {
-		context.report({node: readNode<Rule.Node>(node), messageId: "hiddenAttribute"});
+		context.report({node: node as Rule.Node, messageId: "hiddenAttribute"});
 	}
 }
 
 /**
  * Checks a Svelte shorthand hidden attribute like `{hidden}` and warns.
- * @param context The rule context
- * @param node The Svelte shorthand attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {SvelteShorthandNode} node The Svelte shorthand attribute node
  */
 function inspectSvelteShorthand(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<SvelteShorthandNode>(node);
+	const attribute = node as SvelteShorthandNode;
 
 	if (attribute.key?.name === "hidden") {
-		context.report({node: readNode<Rule.Node>(node), messageId: "hiddenAttribute"});
+		context.report({node: node as Rule.Node, messageId: "hiddenAttribute"});
 	}
 }
 
 /**
  * Checks an HTML hidden attribute and warns.
- * @param context The rule context
- * @param node The HTML attribute node
+ * @param {Rule.RuleContext} context The rule context
+ * @param {HtmlAttributeNode} node The HTML attribute node
  */
 function inspectHtmlHidden(context: Rule.RuleContext, node: unknown): void {
-	const attribute = readNode<HtmlAttributeNode>(node);
+	const attribute = node as HtmlAttributeNode;
 
 	if (attribute.key?.value === "hidden") {
-		context.report({node: readNode<Rule.Node>(node), messageId: "hiddenAttribute"});
+		context.report({node: node as Rule.Node, messageId: "hiddenAttribute"});
 	}
 }
 
@@ -111,8 +110,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads attributes across JSX, Svelte and HTML templates and warns about the `hidden` attribute.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkHiddenAttribute(context: Rule.RuleContext): Rule.RuleListener {
 		return {

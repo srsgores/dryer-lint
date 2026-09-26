@@ -23,8 +23,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every note in a file and asks about the ones that say what is thrown.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkNotes(context: Rule.RuleContext): Rule.RuleListener {
 		return {

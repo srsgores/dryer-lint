@@ -4,7 +4,8 @@
  * Pages under `pages/` are routes, not components, and are left alone.
  */
 import type {Rule} from "eslint";
-import {findAttribute, isAstroContext, isAstroPage, tagNameOf} from "#lib/astro.ts";
+import {ASTRO_PAGE, findAttribute, isAstroContext, WINDOWS_SEPARATOR} from "#lib/astro.ts";
+import type {AstroElement} from "#lib/types/astro.ts";
 
 /** Requires every Astro component to render a default `<slot />`. */
 const rule: Rule.RuleModule = {
@@ -20,28 +21,31 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every slot in an Astro component and asks for a default one by the end of the file.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkDefaultSlot(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
 
-		if (isAstroContext(context) && !isAstroPage(context.filename)) {
+		if (isAstroContext(context) && !ASTRO_PAGE.test(context.filename.replace(WINDOWS_SEPARATOR, "/"))) {
 			let hasDefaultSlot = false;
 
 			visitors = {
 				/**
 				 * Notes a default slot when one appears.
-				 * @param node The element
+				 * @param {AstroElement} node The element
 				 */
 				JSXElement: function noteSlot(node: unknown): void {
-					if (tagNameOf(node) === "slot" && !findAttribute(node, "name")) {
+					const name = (node as AstroElement).openingElement?.name;
+					const tag = name?.type === "JSXIdentifier" && typeof name.name === "string" ? name.name : "";
+
+					if (tag === "slot" && !findAttribute(node, "name").attribute) {
 						hasDefaultSlot = true;
 					}
 				},
 				/**
 				 * Reports when the file never rendered a default slot.
-				 * @param node The program
+				 * @param {AST.Program | (AST.Program & { parent: null; })} node The program
 				 */
 				"Program:exit": function reportMissing(node): void {
 					if (!hasDefaultSlot) {

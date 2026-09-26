@@ -22,8 +22,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every line comment in a file and asks about the ones that are prose.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkLineComments(context: Rule.RuleContext): Rule.RuleListener {
 		return {

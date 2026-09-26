@@ -23,7 +23,7 @@ export interface JsxAttributeNode {
 			value?: unknown;
 			quasis?: Array<{value?: {raw?: string; cooked?: string}}>;
 		};
-	} | null;
+	};
 }
 
 /** A Svelte attribute node, either boolean or carrying values. */

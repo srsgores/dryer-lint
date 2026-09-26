@@ -4,19 +4,18 @@
  * `layout="none"` opts out of that work and is treated the same as leaving layout off.
  */
 import type {Rule} from "eslint";
-import {findAttribute, isAstroContext, tagNameOf} from "#lib/astro.ts";
-import {readNode} from "#lib/nodes.ts";
-import type {AstroAttribute} from "#lib/types/astro.ts";
+import {findAttribute, isAstroContext} from "#lib/astro.ts";
+import type {AstroAttribute, AstroElement} from "#lib/types/astro.ts";
 
 /** Layout values that ask Astro to generate responsive attributes. */
 const RESPONSIVE_LAYOUTS: Set<string> = new Set(["constrained", "full-width", "fixed"]);
 
 /**
  * Reads a literal from an attribute, whether written bare, as a string, or as `{...}`.
- * @param attribute The attribute, if any
- * @returns The literal value, true when the attribute is a boolean flag, or undefined
+ * @param {AstroAttribute} attribute The attribute, when the tag wrote one
+ * @returns {string | number | boolean} The literal value, true for a boolean flag
  */
-function literalOf(attribute: AstroAttribute | undefined): unknown {
+function literalOf(attribute?: AstroAttribute): unknown {
 	const value = attribute?.value;
 	let literal: unknown;
 
@@ -47,8 +46,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Reads every Image and Picture in an Astro file and asks about missing inferSize or layout.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkImageLayout(context: Rule.RuleContext): Rule.RuleListener {
 		let visitors: Rule.RuleListener = {};
@@ -57,16 +56,17 @@ const rule: Rule.RuleModule = {
 			visitors = {
 				/**
 				 * Asks about one Image or Picture.
-				 * @param node The element
+				 * @param {AstroElement} node The element
 				 */
 				JSXElement: function inspectImage(node: unknown): void {
-					const tag = tagNameOf(node);
-					const inferSize = literalOf(findAttribute(node, "inferSize"));
-					const layout = literalOf(findAttribute(node, "layout"));
+					const name = (node as AstroElement).openingElement?.name;
+					const tag = name?.type === "JSXIdentifier" && typeof name.name === "string" ? name.name : "";
+					const inferSize = literalOf(findAttribute(node, "inferSize").attribute);
+					const layout = literalOf(findAttribute(node, "layout").attribute);
 					const ready = inferSize !== undefined && inferSize !== false && typeof layout === "string" && RESPONSIVE_LAYOUTS.has(layout);
 
 					if ((tag === "Image" || tag === "Picture") && !ready) {
-						context.report({node: readNode<Rule.Node>(node), messageId: "missingLayout", data: {tag}});
+						context.report({node: node as Rule.Node, messageId: "missingLayout", data: {tag}});
 					}
 				}
 			};

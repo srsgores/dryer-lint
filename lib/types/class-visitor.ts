@@ -2,7 +2,7 @@
 import type {Rule} from "eslint";
 
 /** What an attribute or a directive calls itself, which one parser writes flat and the other nests. */
-export type WrittenName = string | {name?: string} | undefined;
+export type WrittenName = string | {name?: string};
 
 /** A node that may hold a class name, whichever parser produced it. */
 export interface ClassStringNode {

@@ -7,7 +7,6 @@
 import {dirname, relative, resolve} from "node:path";
 import type {Rule} from "eslint";
 import {DEFAULT_ALIASES} from "#lib/aliases.ts";
-import {readNode} from "#lib/nodes.ts";
 import type {AliasSuggestion, AliasTarget} from "#lib/types/aliases.ts";
 
 /** ESLint loads its own config by a relative path, so that one file's imports stay relative. */
@@ -24,15 +23,15 @@ const PATH_SEPARATOR: RegExp = /[/\\]/;
 
 /**
  * Finds the alias a relative path should have been written as.
- * @param sourceFile The file making the import
- * @param importPath The import string
- * @param aliases The aliases this project declares
- * @returns The alias and the import to write instead, or nothing when the path reaches none of them
+ * @param {string} sourceFile The file making the import
+ * @param {string} importPath The import string
+ * @param {AliasTarget[]} aliases The aliases this project declares
+ * @returns {{suggestion?: AliasSuggestion}} The alias and the import to write instead, when the path reaches one
  */
-function findAliasReplacement(sourceFile: string, importPath: string, aliases: AliasTarget[]): AliasSuggestion | null {
+function findAliasReplacement(sourceFile: string, importPath: string, aliases: AliasTarget[]): {suggestion?: AliasSuggestion} {
 	const normalizedSource = sourceFile.replace(WINDOWS_SEPARATOR, "/");
 	const isReachable = importPath.startsWith(".") && !ROUTE_TYPES_PATTERN.test(importPath) && !BOOTSTRAP_CONFIG_PATTERN.test(normalizedSource);
-	let replacement: AliasSuggestion | null = null;
+	const found: {suggestion?: AliasSuggestion} = {};
 
 	if (isReachable) {
 		const resolved = resolve(dirname(sourceFile), importPath);
@@ -42,36 +41,27 @@ function findAliasReplacement(sourceFile: string, importPath: string, aliases: A
 		});
 
 		if (matching) {
-			replacement = {alias: matching.alias, suggested: `${matching.alias}${relativeToRoot.slice(matching.prefix.length)}`};
+			found.suggestion = {alias: matching.alias, suggested: `${matching.alias}${relativeToRoot.slice(matching.prefix.length)}`};
 		}
 	}
 
-	return replacement;
-}
-
-/**
- * Asks whether an import path climbs up through a parent directory.
- * @param importPath The import string
- * @returns Whether the path walks up the directory tree
- */
-function isClimbingPath(importPath: string): boolean {
-	const segments = importPath.split(PATH_SEPARATOR);
-	return segments.includes("..");
+	return found;
 }
 
 /**
  * Asks about one import path, and offers the alias that reaches the same module.
- * @param context The rule context
- * @param aliases The configured aliases
- * @param sourceNode The string the import names its module with
- * @param importPath What that string says
+ * @param {Rule.RuleContext} context The rule context
+ * @param {AliasTarget[]} aliases The configured aliases
+ * @param {Rule.Node} sourceNode The string the import names its module with
+ * @param {string} importPath What that string says
  */
 function inspectImportSource(context: Rule.RuleContext, aliases: AliasTarget[], sourceNode: Rule.Node, importPath: string): void {
 	const normalizedSource = context.filename.replace(WINDOWS_SEPARATOR, "/");
 	const isExempt = ROUTE_TYPES_PATTERN.test(importPath) || BOOTSTRAP_CONFIG_PATTERN.test(normalizedSource);
 
 	if (!isExempt) {
-		const replacement = findAliasReplacement(context.filename, importPath, aliases);
+		const found = findAliasReplacement(context.filename, importPath, aliases);
+		const replacement = found.suggestion;
 
 		if (replacement) {
 			context.report({
@@ -82,7 +72,7 @@ function inspectImportSource(context: Rule.RuleContext, aliases: AliasTarget[], 
 					return fixer.replaceText(sourceNode, `"${replacement.suggested}"`);
 				}
 			});
-		} else if (isClimbingPath(importPath)) {
+		} else if (importPath.split(PATH_SEPARATOR).includes("..")) {
 			context.report({
 				node: sourceNode,
 				messageId: "noRelative"
@@ -93,15 +83,15 @@ function inspectImportSource(context: Rule.RuleContext, aliases: AliasTarget[], 
 
 /**
  * Reads whatever module string a declaration carries, when it carries one.
- * @param context The rule context
- * @param aliases The configured aliases
- * @param node The import or export declaration
+ * @param {Rule.RuleContext} context The rule context
+ * @param {AliasTarget[]} aliases The configured aliases
+ * @param {{source?: {type?: string; value?: string}}} node The import or export declaration
  */
 function inspectDeclaration(context: Rule.RuleContext, aliases: AliasTarget[], node: unknown): void {
 	const source = (node as {source?: {value?: unknown; type?: string}}).source;
 
 	if (source && typeof source.value === "string") {
-		inspectImportSource(context, aliases, readNode<Rule.Node>(source), source.value);
+		inspectImportSource(context, aliases, source as Rule.Node, source.value);
 	}
 }
 
@@ -130,11 +120,11 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every import in a file for a path that walks the tree to somewhere with a name.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkImports(context: Rule.RuleContext): Rule.RuleListener {
-		const [configured] = context.options as [AliasTarget[] | undefined];
+		const [configured] = context.options as [AliasTarget[]?];
 		const aliases = configured ?? DEFAULT_ALIASES;
 
 		return {
@@ -149,13 +139,13 @@ const rule: Rule.RuleModule = {
 			},
 			/**
 			 * Reads the module string a dynamic import names, when it names one at all.
-			 * @param node The import expression
+			 * @param {ImportExpression & Rule.NodeParentExtension} node The import expression
 			 */
 			ImportExpression: function checkImportExpression(node): void {
 				const source = node.source as {type?: string; value?: unknown};
 
 				if (source.type === "Literal" && typeof source.value === "string") {
-					inspectImportSource(context, aliases, readNode<Rule.Node>(source), source.value);
+					inspectImportSource(context, aliases, source as Rule.Node, source.value);
 				}
 			}
 		};

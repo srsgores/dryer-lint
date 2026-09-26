@@ -9,24 +9,15 @@ import type {Rule} from "eslint";
 const FUNCTION_NODES: string[] = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
 
 /**
- * Answers whether a node is one of the three ways a function is written.
- * @param node The node to weigh, which is missing above the top of the file
- * @returns True when it is a function
- */
-function isFunction(node: Rule.Node | null | undefined): boolean {
-	return FUNCTION_NODES.includes(node?.type ?? "");
-}
-
-/**
  * Finds the function a return belongs to, walking out through whatever it is nested in.
  * A return in an Astro page's frontmatter answers for the module rather than a function, and the file itself comes back.
- * @param node The return statement
- * @returns The function it answers for, or the file when no function holds it
+ * @param {Rule.Node} node The return statement
+ * @returns {Rule.Node} The function it answers for, or the file when no function holds it
  */
 function findAnsweringFunction(node: Rule.Node): Rule.Node {
-	let owner = node.parent as Rule.Node | null;
+	let owner = node.parent as Rule.Node;
 
-	while (owner?.parent && !isFunction(owner)) {
+	while (owner?.parent && !FUNCTION_NODES.includes(owner.type)) {
 		owner = owner.parent as Rule.Node;
 	}
 
@@ -34,31 +25,25 @@ function findAnsweringFunction(node: Rule.Node): Rule.Node {
 }
 
 /**
- * Answers whether a statement is the last one in the block it stands in.
- * @param statement The statement
- * @param block The block it stands in
- * @returns True when nothing follows it there
- */
-function isLastIn(statement: Rule.Node, block: Rule.Node | null | undefined): boolean {
-	return block?.type === "BlockStatement" && block.body.at(-1) === statement;
-}
-
-/**
  * Answers whether a return is the last thing its function does, rather than a jump out of the middle of it.
  * A return that ends the `try` of a trailing `try`/`finally` counts: the finally is cleanup, not another answer.
- * @param node The return statement
- * @returns True when it stands last in the function's own body
+ * @param {Rule.Node} node The return statement
+ * @returns {boolean} True when it stands last in the function's own body
  */
 function isLastStatementOfFunction(node: Rule.Node): boolean {
-	const block = node.parent as Rule.Node | null;
-	const owner = block?.parent as Rule.Node | null;
-	const functionBody = owner?.parent as Rule.Node | null;
+	const block = node.parent as Rule.Node;
+	const owner = block?.parent as Rule.Node;
+	const functionBody = owner?.parent as Rule.Node;
+	const endsBlock = block?.type === "BlockStatement" && block.body.at(-1) === node;
 	let isLast = false;
 
-	if (isFunction(owner)) {
-		isLast = isLastIn(node, block);
+	if (FUNCTION_NODES.includes(owner?.type ?? "")) {
+		isLast = endsBlock;
 	} else if (owner?.type === "TryStatement" && owner.finalizer && Object.is(owner.block, block)) {
-		isLast = isLastIn(node, block) && isFunction(functionBody?.parent as Rule.Node | null) && isLastIn(owner, functionBody);
+		const parentFunction = functionBody?.parent as Rule.Node;
+		const endsFunction = functionBody?.type === "BlockStatement" && functionBody.body.at(-1) === owner;
+
+		isLast = endsBlock && FUNCTION_NODES.includes(parentFunction?.type ?? "") && endsFunction;
 	}
 
 	return isLast;
@@ -78,8 +63,8 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every return in a file and asks about the second one in any function.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function watchReturns(context: Rule.RuleContext): Rule.RuleListener {
 		/** How many returns each function walked so far has, so the second one in any of them is reported. */
@@ -88,13 +73,13 @@ const rule: Rule.RuleModule = {
 		return {
 			/**
 			 * Weighs one return against the function it answers for.
-			 * @param node The return statement
+			 * @param {ReturnStatement & Rule.NodeParentExtension} node The return statement
 			 */
 			ReturnStatement: function weighReturn(node): void {
 				const answering = findAnsweringFunction(node as Rule.Node);
 
 				/* A page's frontmatter redirects by returning, and has no function to build an answer in. */
-				if (isFunction(answering)) {
+				if (FUNCTION_NODES.includes(answering.type)) {
 					const counted = (returnCounts.get(answering) ?? 0) + 1;
 
 					returnCounts.set(answering, counted);

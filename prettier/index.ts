@@ -24,8 +24,8 @@ export const SHARED_OPTIONS: Config = {
 
 /**
  * Builds the prettier config, with the plugin and parser each framework needs and nothing it does not.
- * @param options Which frameworks the project has, and anything it wants to say instead
- * @returns The config, ready to be the default export of a prettier config file
+ * @param {PrettierOptions} options Which frameworks the project has, and anything it wants to say instead
+ * @returns {Config} The config, ready to be the default export of a prettier config file
  */
 export function prettierConfig(options: PrettierOptions = {}): Config {
 	const {svelte = false, astro = false, ...overrides} = options;

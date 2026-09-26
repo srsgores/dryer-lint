@@ -18,18 +18,18 @@ const rule: Rule.RuleModule = {
 
 	/**
 	 * Watches every literal in a file for a pattern written where a name was wanted.
-	 * @param context The rule context eslint hands the rule
-	 * @returns The visitor eslint runs over the program
+	 * @param {Rule.RuleContext} context The rule context eslint hands the rule
+	 * @returns {Rule.RuleListener} The visitor eslint runs over the program
 	 */
 	create: function checkPatterns(context: Rule.RuleContext): Rule.RuleListener {
 		return {
 			/**
 			 * Reads one literal and asks about a pattern written where a name was wanted.
-			 * @param node The literal
+			 * @param {Rule.Node} node The literal
 			 */
 			Literal: function checkLiteral(node): void {
 				const isPattern = Boolean((node as {regex?: unknown}).regex);
-				const parent = node.parent as Rule.Node | null;
+				const parent = node.parent as Rule.Node;
 				/* A pattern is named where it is what a constant or a field is declared to be, and nowhere else. */
 				const isNamed = parent?.type === "VariableDeclarator" || parent?.type === "PropertyDefinition";
 

@@ -23,8 +23,8 @@ const meta = {url: "https://github.com/srsgores/dryer-lint#dryerno-pixel-classes
 
 /**
  * Reads every applied class and asks about the ones that spell out a length in pixels.
- * @param primary Whether the rule is turned on
- * @returns The walk stylelint runs over the stylesheet
+ * @param {boolean} primary Whether the rule is turned on
+ * @returns {(root: Root, postcssResult: PostcssResult) => void} The walk stylelint runs over the stylesheet
  */
 function checkPixelClasses(primary: boolean): (root: Root, postcssResult: PostcssResult) => void {
 	return function walkStylesheet(root: Root, postcssResult: PostcssResult): void {

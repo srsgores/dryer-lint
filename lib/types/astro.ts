@@ -31,7 +31,7 @@ export interface AstroExpression {
 	operator?: string;
 	object?: AstroExpression;
 	property?: AstroExpression;
-	elements?: (AstroExpression | null)[];
+	elements?: AstroExpression[];
 	properties?: {key?: AstroExpression; value?: AstroExpression; type?: string}[];
 	expressions?: AstroExpression[];
 	callee?: AstroExpression;
