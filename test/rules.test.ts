@@ -15,6 +15,7 @@ import noArrayChain from "#eslint/rules/no-array-chain.ts";
 import noBareDivs from "#eslint/rules/no-bare-divs.ts";
 import noHiddenClasses from "#eslint/rules/no-hidden-classes.ts";
 import noInlineSql from "#eslint/rules/no-inline-sql.ts";
+import noNullishUnion from "#eslint/rules/no-nullish-union.ts";
 import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
@@ -354,6 +355,22 @@ jsx.run("no-hidden-classes in JSX", noHiddenClasses, {
 		{code: 'const element = <div className="hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "hidden"}}]},
 		{code: 'const element = <div className="sm:hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "sm:hidden"}}]},
 		{code: 'const element = <div class="hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "hidden"}}]}
+	]
+});
+
+typescript.run("no-nullish-union", noNullishUnion, {
+	valid: [
+		"function read(node: {name: string}): string { return node.name; }",
+		"function read(node?: {name: string}): string { return node ? node.name : ''; }",
+		"/** @param {string} name The name */\nfunction read(name: string): string { return name; }"
+	],
+	invalid: [
+		{code: "function read(node: {name: string} | null): string { return ''; }", errors: [{messageId: "nullishUnion", data: {hole: "null"}}]},
+		{code: "function read(node: {name: string} | undefined): string { return ''; }", errors: [{messageId: "nullishUnion", data: {hole: "undefined"}}]},
+		{
+			code: "/** @param {string | null} name The name */\nfunction read(name: string): string { return name; }",
+			errors: [{messageId: "nullishUnion", data: {hole: "null"}}]
+		}
 	]
 });
 
