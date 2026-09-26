@@ -34,6 +34,7 @@ import noFrontmatterClasses from "#eslint/rules/no-frontmatter-classes.ts";
 import noHiddenClasses from "#eslint/rules/no-hidden-classes.ts";
 import noInlineSql from "#eslint/rules/no-inline-sql.ts";
 import noNullishUnion from "#eslint/rules/no-nullish-union.ts";
+import noOptionalChaining from "#eslint/rules/no-optional-chaining.ts";
 import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
@@ -73,6 +74,7 @@ export const plugin = {
 		"no-inline-sql": noInlineSql,
 		"no-nested-functions": topLevelFunctions,
 		"no-nullish-union": noNullishUnion,
+		"no-optional-chaining": noOptionalChaining,
 		"no-prose-line-comments": noProseLineComments,
 		"notes-are-asides": notesAreAsides,
 		"one-return": oneReturn,
@@ -340,6 +342,7 @@ function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 		"dryer/natural-size": ["error", {allowMaxInline: options.allowMaxInline ?? true}],
 		"dryer/no-inline-sql": options.sql === true ? "error" : "off",
 		"dryer/no-nullish-union": "error",
+		"dryer/no-optional-chaining": "warn",
 		...MAGIC_NUMBERS,
 		...(options.cssPath === undefined ? {} : {"tailwind-canonical-classes/tailwind-canonical-classes": ["error", {cssPath: options.cssPath}]})
 	};

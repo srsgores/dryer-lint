@@ -16,6 +16,7 @@ import noBareDivs from "#eslint/rules/no-bare-divs.ts";
 import noHiddenClasses from "#eslint/rules/no-hidden-classes.ts";
 import noInlineSql from "#eslint/rules/no-inline-sql.ts";
 import noNullishUnion from "#eslint/rules/no-nullish-union.ts";
+import noOptionalChaining from "#eslint/rules/no-optional-chaining.ts";
 import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
@@ -355,6 +356,15 @@ jsx.run("no-hidden-classes in JSX", noHiddenClasses, {
 		{code: 'const element = <div className="hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "hidden"}}]},
 		{code: 'const element = <div className="sm:hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "sm:hidden"}}]},
 		{code: 'const element = <div class="hidden"></div>;', errors: [{messageId: "noHiddenClass", data: {token: "hidden"}}]}
+	]
+});
+
+script.run("no-optional-chaining", noOptionalChaining, {
+	valid: ["const name = node.name;", "const ran = node && node.run();"],
+	invalid: [
+		{code: "const name = node?.name;", errors: [{messageId: "optionalChain"}]},
+		{code: "const ran = node?.run();", errors: [{messageId: "optionalChain"}]},
+		{code: "const name = node?.[key];", errors: [{messageId: "optionalChain"}]}
 	]
 });
 
