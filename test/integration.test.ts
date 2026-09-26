@@ -235,3 +235,12 @@ test("a function under three lines is left alone until the project asks", async 
 	assert.equal(ruleLevel(off, "dryer/function-lines"), "off");
 	assert.equal(ruleLevel(on, "dryer/function-lines"), "error");
 });
+
+test("a div around a label and an input warns unless the project asks for an error", async function checksFieldLevel(): Promise<void> {
+	const warned = await dryerLint({astro: true, starwind: true, documentation: false});
+	const erred = await dryerLint({astro: true, starwind: {field: "error"}, documentation: false});
+
+	assert.equal(ruleLevel(warned, "dryer/starwind-components"), "error");
+	assert.equal(ruleLevel(warned, "dryer/starwind-field"), "warn");
+	assert.equal(ruleLevel(erred, "dryer/starwind-field"), "error");
+});

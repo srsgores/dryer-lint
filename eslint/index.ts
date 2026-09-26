@@ -40,6 +40,7 @@ import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
 import spreadAttributes from "#eslint/rules/spread-attributes.ts";
+import starwindComponents, {fieldRule as starwindField} from "#eslint/rules/starwind-components.ts";
 import switchBreak from "#eslint/rules/switch-break.ts";
 import themeColours from "#eslint/rules/theme-colours.ts";
 import topLevelFunctions from "#eslint/rules/top-level-functions.ts";
@@ -82,6 +83,8 @@ export const plugin = {
 		"one-return": oneReturn,
 		"prefer-hgroup": headingGroup,
 		"spread-attributes": spreadAttributes,
+		"starwind-components": starwindComponents,
+		"starwind-field": starwindField,
 		"switch-break": switchBreak,
 		"theme-colours": themeColours,
 		"top-level-functions": topLevelFunctions,
@@ -352,6 +355,25 @@ function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 }
 
 /**
+ * Names the Starwind rules when a project asked to be held to those components.
+ * A div around a label and an input is a warning unless the project asks for an error.
+ * @param {DryerLintOptions["starwind"]} starwind Whether the project asked for Starwind, and which level a field wrapper reports at
+ * @returns {Linter.RulesRecord} The rules, or nothing when Starwind was not asked for
+ */
+function starwindRules(starwind: DryerLintOptions["starwind"]): Linter.RulesRecord {
+	const enabled = starwind === true || (typeof starwind === "object" && starwind !== null);
+	let rules: Linter.RulesRecord = {};
+
+	if (enabled) {
+		const field = typeof starwind === "object" && starwind !== null && starwind.field === "error" ? "error" : "warn";
+
+		rules = {"dryer/starwind-components": "error", "dryer/starwind-field": field};
+	}
+
+	return rules;
+}
+
+/**
  * Builds the svelte layers, loading the svelte plugin and parser only for a project that has components.
  * @param {DryerLintOptions} options What the project said about itself
  * @param {Linter.RulesRecord} houseRules The rules every file answers to
@@ -373,7 +395,7 @@ async function buildSvelteLayers(options: DryerLintOptions, houseRules: Linter.R
 					svelteConfig: options.svelteConfig
 				}
 			},
-			rules: {...houseRules, "dryer/unbroken-sentences": "error", "dryer/no-bare-divs": "error"}
+			rules: {...houseRules, "dryer/unbroken-sentences": "error", "dryer/no-bare-divs": "error", ...starwindRules(options.starwind)}
 		}
 	];
 }
@@ -381,9 +403,10 @@ async function buildSvelteLayers(options: DryerLintOptions, houseRules: Linter.R
 /**
  * Builds the astro layers, loading the astro plugin and parser only for a project that has pages.
  * @param {Linter.RulesRecord} houseRules The rules every file answers to
+ * @param {DryerLintOptions["starwind"]} starwind Whether native controls should be Starwind components
  * @returns {Promise<Linter.Config[]>} The layers to add, or none when the project has no astro in it
  */
-async function buildAstroLayers(houseRules: Linter.RulesRecord): Promise<Linter.Config[]> {
+async function buildAstroLayers(houseRules: Linter.RulesRecord, starwind: DryerLintOptions["starwind"]): Promise<Linter.Config[]> {
 	const astro = await loadOptional<AstroPlugin>(ASTRO_PLUGIN);
 	const astroParser = await loadOptional<Linter.Parser>(ASTRO_PARSER);
 	const configs = astro.configs;
@@ -408,7 +431,8 @@ async function buildAstroLayers(houseRules: Linter.RulesRecord): Promise<Linter.
 				"dryer/explicit-fragment": "error",
 				"dryer/class-list": "error",
 				"dryer/image-layout": "warn",
-				"dryer/no-frontmatter-classes": "warn"
+				"dryer/no-frontmatter-classes": "warn",
+				...starwindRules(starwind)
 			}
 		}
 	];
@@ -416,9 +440,10 @@ async function buildAstroLayers(houseRules: Linter.RulesRecord): Promise<Linter.
 
 /**
  * Builds the HTML layers, loading the HTML parser only for a project that has HTML markup files.
+ * @param {DryerLintOptions["starwind"]} starwind Whether native controls should be Starwind components
  * @returns {Promise<Linter.Config[]>} The layers to add, or none when the project has no HTML in it
  */
-async function buildHtmlLayers(): Promise<Linter.Config[]> {
+async function buildHtmlLayers(starwind: DryerLintOptions["starwind"]): Promise<Linter.Config[]> {
 	const htmlParser = await loadOptional<Linter.Parser>(HTML_PARSER);
 
 	return [
@@ -431,7 +456,8 @@ async function buildHtmlLayers(): Promise<Linter.Config[]> {
 				"dryer/no-bare-divs": "error",
 				"dryer/heading-group": "warn",
 				"dryer/no-hidden-classes": "error",
-				"dryer/hidden-attribute": "warn"
+				"dryer/hidden-attribute": "warn",
+				...starwindRules(starwind)
 			}
 		}
 	];
@@ -449,8 +475,18 @@ export async function dryerLint(options: DryerLintOptions = {}): Promise<Linter.
 	const typed = options.typed ?? false;
 	const canonical = options.cssPath === undefined ? undefined : await loadOptional<ESLint.Plugin>(CANONICAL_PLUGIN);
 	const svelteLayers = options.svelte === true ? await buildSvelteLayers(options, houseRules) : [];
-	const astroLayers = options.astro === true ? await buildAstroLayers(houseRules) : [];
-	const htmlLayers = options.html === true ? await buildHtmlLayers() : [];
+	const astroLayers = options.astro === true ? await buildAstroLayers(houseRules, options.starwind) : [];
+	const htmlLayers = options.html === true ? await buildHtmlLayers(options.starwind) : [];
+	const starwindJsx: Linter.Config[] =
+		options.starwind === true || typeof options.starwind === "object"
+			? [
+					{
+						files: ["**/*.{jsx,tsx}"],
+						languageOptions: {parser: tseslint.parser, parserOptions: {ecmaFeatures: {jsx: true}}},
+						rules: starwindRules(options.starwind)
+					}
+				]
+			: [];
 	const documented: Linter.Config[] =
 		options.documentation === false
 			? []
@@ -491,6 +527,7 @@ export async function dryerLint(options: DryerLintOptions = {}): Promise<Linter.
 		...svelteLayers,
 		...astroLayers,
 		...htmlLayers,
+		...starwindJsx,
 		{
 			plugins: canonical === undefined ? {dryer: plugin, jsdoc} : {dryer: plugin, jsdoc, "tailwind-canonical-classes": canonical},
 			settings: {jsdoc: {mode: "typescript"}},

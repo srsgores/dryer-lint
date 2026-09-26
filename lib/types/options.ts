@@ -6,6 +6,14 @@ export interface TypedOptions {
 	tsconfigRootDir: string;
 }
 
+/** Whether a div around a label and an input is a warning or an error. */
+export type StarwindFieldLevel = "warn" | "error";
+
+/** Starwind turned on, with the level a field-wrapper violation reports at. */
+export interface StarwindOptions {
+	field?: StarwindFieldLevel;
+}
+
 /** Everything a project can tell `dryerLint()` about itself, all of it optional. */
 export interface DryerLintOptions {
 	/** Whether the project has svelte components, which need their own parser and plugin. */
@@ -30,6 +38,8 @@ export interface DryerLintOptions {
 	sql?: boolean;
 	/** Whether a function declared on its own must occupy at least three lines, which is off unless asked for. */
 	functionLines?: boolean;
+	/** Whether native controls should be Starwind components. Pass `{field}` to choose warn or error for a div around a label and an input. */
+	starwind?: boolean | StarwindOptions;
 	/** Whether to forbid typing anything as null, which is off unless asked for. */
 	noNull?: boolean;
 	/** Whether a cap on the inline axis is left alone, which it is unless asked otherwise. */
