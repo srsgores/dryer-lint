@@ -19,6 +19,7 @@ import noInlineSql from "#eslint/rules/no-inline-sql.ts";
 import noNullishUnion from "#eslint/rules/no-nullish-union.ts";
 import noOptionalChaining from "#eslint/rules/no-optional-chaining.ts";
 import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
+import noRepeatedSearch from "#eslint/rules/no-repeated-search.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
 import switchBreak from "#eslint/rules/switch-break.ts";
@@ -165,6 +166,35 @@ script.run("no-array-chain", noArrayChain, {
 		{code: "const place = list.map(toName).findIndex(isLong);", errors: [{messageId: "searched"}]},
 		{code: "const isAnyLong = list.filter(isReady).some(isLong);", errors: [{messageId: "searched"}]},
 		{code: "const areAllLong = list.flatMap(toNames).every(isLong);", errors: [{messageId: "searched"}]}
+	]
+});
+
+script.run("no-repeated-search", noRepeatedSearch, {
+	valid: [
+		"const chips = new Map(rows); function read(id) { return chips.get(id); }",
+		"import {chips} from './chips.ts'; const cannon = chips.find(({id}) => id === 'cannon');",
+		"function read(chips, id) { return chips.find((chip) => chip.id === id); }",
+		"function read(id) { const chips = load(); return chips.find((chip) => chip.id === id); }",
+		"const waiting = []; function read(id) { return waiting.find((chip) => chip.id === id); }",
+		"let chips = load(); function read(id) { return chips.find((chip) => chip.id === id); }",
+		"const levels = [1, 5]; function read(points) { return levels.find((least) => points >= least); }",
+		"const levels = [1, 2]; function read(written) { return levels.find((level) => level === written); }",
+		"const chips = load(); function read(id) { return chips.find((chip) => chip.id === id && chip.isOpen); }",
+		"const chips = load(); function read() { return chips.find((chip) => chip.id === chip.base); }"
+	],
+	invalid: [
+		{
+			code: "import {chips} from './chips.ts'; function read(id) { return chips.find((chip) => chip.id === id); }",
+			errors: [{messageId: "repeated", data: {list: "chips"}}]
+		},
+		{code: "const chips = load(); function read(id) { return chips.some(({id: own}) => id === own); }", errors: [{messageId: "repeated"}]},
+		{code: "export const chips = [first]; function read(id) { return chips.findIndex((chip) => chip.id === id); }", errors: [{messageId: "repeated"}]},
+		{code: "const parcels = load(); function read(name) { return parcels.find(({names}) => names.includes(name)); }", errors: [{messageId: "repeated"}]},
+		{
+			code: "const chips = load(); function read(id) { return chips.find(function isIt(chip) { return chip.id === id; }); }",
+			errors: [{messageId: "repeated"}]
+		},
+		{code: "const chips = load(); ids.map((id) => chips.find((chip) => chip.id === id));", errors: [{messageId: "repeated"}]}
 	]
 });
 

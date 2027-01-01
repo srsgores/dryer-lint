@@ -9,6 +9,7 @@ import headingGroup from "#eslint/rules/heading-group.ts";
 import hiddenAttribute from "#eslint/rules/hidden-attribute.ts";
 import logicalClasses from "#eslint/rules/logical-classes.ts";
 import naturalSize from "#eslint/rules/natural-size.ts";
+import noRepeatedSearch from "#eslint/rules/no-repeated-search.ts";
 import noBareDivs from "#eslint/rules/no-bare-divs.ts";
 import starwindComponents, {fieldRule as starwindField} from "#eslint/rules/starwind-components.ts";
 import noHiddenClasses from "#eslint/rules/no-hidden-classes.ts";
@@ -48,6 +49,31 @@ svelte.run("logical-classes in svelte", logicalClasses, {
 			filename: "Card.svelte",
 			code: "<div class:mr-2={tight}></div>",
 			errors: [{messageId: "physical", data: {explanation: "mr-2 is a physical property; use me-2"}}]
+		}
+	]
+});
+
+svelte.run("no-repeated-search in svelte", noRepeatedSearch, {
+	valid: [
+		{
+			filename: "Card.svelte",
+			code: "<script>const chips = $derived(load(page)); const open = $derived(chips.find((chip) => chip.id === chosen));</script>"
+		},
+		{
+			filename: "Card.svelte",
+			code: "<script>const {chips} = $props(); const open = $derived(chips.find((chip) => chip.id === chosen));</script>"
+		}
+	],
+	invalid: [
+		{
+			filename: "Card.svelte",
+			code: "<script>const chips = load(); const open = $derived(chips.find((chip) => chip.id === chosen));</script>",
+			errors: [{messageId: "repeated"}]
+		},
+		{
+			filename: "Card.svelte",
+			code: "<script>const chips = load();</script><p>{chips.find((chip) => chip.id === chosen).label}</p>",
+			errors: [{messageId: "repeated"}]
 		}
 	]
 });

@@ -37,6 +37,7 @@ import noInlineSql from "#eslint/rules/no-inline-sql.ts";
 import noNullishUnion from "#eslint/rules/no-nullish-union.ts";
 import noOptionalChaining from "#eslint/rules/no-optional-chaining.ts";
 import noProseLineComments from "#eslint/rules/no-prose-line-comments.ts";
+import noRepeatedSearch from "#eslint/rules/no-repeated-search.ts";
 import notesAreAsides from "#eslint/rules/notes-are-asides.ts";
 import oneReturn from "#eslint/rules/one-return.ts";
 import spreadAttributes from "#eslint/rules/spread-attributes.ts";
@@ -79,6 +80,7 @@ export const plugin = {
 		"no-nullish-union": noNullishUnion,
 		"no-optional-chaining": noOptionalChaining,
 		"no-prose-line-comments": noProseLineComments,
+		"no-repeated-search": noRepeatedSearch,
 		"notes-are-asides": notesAreAsides,
 		"one-return": oneReturn,
 		"prefer-hgroup": headingGroup,
@@ -340,6 +342,7 @@ function buildHouseRules(options: DryerLintOptions): Linter.RulesRecord {
 		"dryer/types-directory": "warn",
 		"dryer/switch-break": "error",
 		"dryer/no-array-chain": "error",
+		"dryer/no-repeated-search": "error",
 		"dryer/no-bare-divs": "error",
 		"dryer/no-hidden-classes": "error",
 		"dryer/hidden-attribute": "warn",
