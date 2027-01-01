@@ -149,8 +149,23 @@ script.run("switch-break", switchBreak, {
 });
 
 script.run("no-array-chain", noArrayChain, {
-	valid: ["const names = list.flatMap(function toNames(one) { return one.names; });", "const names = list.map(toName).join(', ');"],
-	invalid: [{code: "const names = list.filter(isReady).map(toName);", errors: [{messageId: "chained"}]}]
+	valid: [
+		"const names = list.flatMap(function toNames(one) { return one.names; });",
+		"const names = list.map(toName).join(', ');",
+		"const home = roots.find(holdsFile);",
+		"const face = sizes.values().map(toFace).find(isSmall);",
+		"const order = list.filter(isReady).toSorted(byName).map(toName);",
+		"const name = list.flatMap(toNames).find(isLong);",
+		"const place = list.filter(isReady).findIndex(isActing);"
+	],
+	invalid: [
+		{code: "const names = list.filter(isReady).map(toName);", errors: [{messageId: "chained", data: {inner: "filter", outer: "map"}}]},
+		{code: "const home = roots.map(toPath).find(isThere);", errors: [{messageId: "searched", data: {inner: "map", outer: "find"}}]},
+		{code: "const face = Object.values(sizes).map(toFace).find(isSmall);", errors: [{messageId: "searched"}]},
+		{code: "const place = list.map(toName).findIndex(isLong);", errors: [{messageId: "searched"}]},
+		{code: "const isAnyLong = list.filter(isReady).some(isLong);", errors: [{messageId: "searched"}]},
+		{code: "const areAllLong = list.flatMap(toNames).every(isLong);", errors: [{messageId: "searched"}]}
+	]
 });
 
 script.run("no-inline-sql", noInlineSql, {
